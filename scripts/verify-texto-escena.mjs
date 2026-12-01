@@ -11,7 +11,7 @@ const ctx = vm.createContext({
   KEY_PRENDA_PERSONAL: 'custom', KEY_STYLE: 'wp_style_v1', KEY_OUTFIT: 'wp_outfit_v1', KEY_HAIR: 'wp_hair_v1',
   _canAccessTier: () => true,
 });
-vm.runInContext(leer('data/modificadores.js') + '\n' + leer('assets/fisico.js') + '\n' + leer('assets/texto-escena.js'), ctx);
+vm.runInContext(leer('data/modificadores.js') + '\n' + leer('assets/fisico.js') + '\n' + leer('assets/estilismo.js') + '\n' + leer('assets/texto-escena.js'), ctx);
 const motor = ctx.WpTextoEscena;
 const estilos = [{ id: 'a', prefix: 'PHOTO' }, { id: 'b', prefix: 'STUDIO' }];
 for (const texto of ['Retrato de Ensayo A frente a una pared.', 'Ensayo A stands near the edge of a pool.', '__N__ stands near the edge of a pool.']) {

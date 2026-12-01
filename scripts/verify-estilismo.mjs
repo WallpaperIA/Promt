@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+
+const leer=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const ctx=vm.createContext({});
+vm.runInContext(leer('data/modificadores.js')+'\n'+leer('assets/estilismo.js'),ctx);
+const motor=ctx.WpEstilismo;
+const peinado=ctx.HAIRSTYLES.find(h=>h.id==='bob-ondulado');
+const gafas=ctx.DETAILS.find(d=>d.id==='acc-eyewear-round');
+const sinGafas=ctx.DETAILS.find(d=>d.id==='acc-eyewear-none');
+const aretes=ctx.DETAILS.find(d=>d.id==='acc-earrings-pearl-studs');
+const base='Photographic portrait of __N__.\nPose: KEEP_HANDS_AND_POSE.\nExpression: KEEP_DIRECT_GAZE_AND_WINK.\nOutfit: KEEP_COTTON_SHIRT_AND_METAL_FASTENERS.\nAccessories:\nEyewear: ORIGINAL_RED_RECTANGULAR_GLASSES.\nEarrings: ORIGINAL_SILVER_EARRINGS.\nNecklace: ORIGINAL_GOLD_NECKLACE.\nHair: Long dark brown hair in a low bun.\nSkin: KEEP_SKIN.\nLighting: KEEP_LIGHT.\nBackground: KEEP_ROOM.\nCamera: KEEP_CAMERA.\nFraming: KEEP_CROP.\n16:9 4K ultra-sharp resolution.';
+const persona=(peinado,detalles=[])=>({nombre:'__N__',color:'dark brown hair',peinado,detalles});
+for(const f of [motor.cambiarPeinados,motor.cambiarAccesorios])assert.equal(f(base,[persona(null)]),base,'Original conserva el cuerpo byte por byte');
+const nuevo=motor.cambiarPeinados(base,[persona(peinado)]);
+assert.ok(!nuevo.includes('in a low bun'));
+assert.ok(nuevo.includes(peinado.instruction)&&nuevo.includes('Hair color: dark brown.'));
+for(const t of ['KEEP_HANDS_AND_POSE','KEEP_DIRECT_GAZE_AND_WINK','KEEP_COTTON_SHIRT_AND_METAL_FASTENERS','ORIGINAL_RED_RECTANGULAR_GLASSES','KEEP_SKIN','KEEP_LIGHT','KEEP_ROOM','KEEP_CAMERA','KEEP_CROP','16:9 4K ultra-sharp resolution.'])assert.ok(nuevo.includes(t));
+for(const etiqueta of ['Hair','Peinado'])assert.ok(!motor.cambiarPeinados(base.replace('Hair:',etiqueta+':'),[persona(peinado)]).includes('in a low bun'));
+const sinBloques='__N__ stands at the wall with one hand raised; long brown hair touches the shoulder.';
+assert.ok(motor.cambiarPeinados(sinBloques,[persona(peinado)]).startsWith(sinBloques),'Los párrafos mixtos no se recortan automáticamente');
+const anterior=ctx.HAIRSTYLES.find(h=>h.id==='coleta-alta');
+assert.ok(!motor.cambiarPeinados(base+' Hairstyle note: '+anterior.instruction+' Keep her natural hair color.',[persona(peinado)]).includes(anterior.instruction),'Se retira una nota antigua exacta del catálogo');
+
+const cambiado=motor.cambiarAccesorios(base,[persona(null,[gafas])]);
+assert.ok(!cambiado.includes('ORIGINAL_RED_RECTANGULAR_GLASSES'),'El accesorio elegido reemplaza el texto anterior del tipo revisado');
+assert.ok(cambiado.includes('ORIGINAL_SILVER_EARRINGS')&&cambiado.includes('ORIGINAL_GOLD_NECKLACE'),'Los tipos sin cambio se conservan');
+assert.ok(cambiado.includes(gafas.prompt));
+const retirado=motor.cambiarAccesorios(base,[persona(null,[sinGafas])]);
+assert.ok(!retirado.includes('ORIGINAL_RED_RECTANGULAR_GLASSES')&&retirado.includes(sinGafas.prompt),'Sin lentes retira el texto anterior y especifica la ausencia');
+const dos=motor.cambiarAccesorios(base,[persona(null,[gafas,aretes])]);
+assert.ok(!dos.includes('ORIGINAL_RED_RECTANGULAR_GLASSES')&&!dos.includes('ORIGINAL_SILVER_EARRINGS'));
+assert.ok(dos.includes(gafas.prompt)&&dos.includes(aretes.prompt)&&dos.includes('ORIGINAL_GOLD_NECKLACE'));
+const normalizadas=motor.resolverAccesorios([sinGafas,aretes,gafas]);
+assert.equal(normalizadas.length,2);assert.equal(normalizadas.find(d=>d.accessorySlot==='eyewear').id,gafas.id,'Un tipo no pide agregar y retirar a la vez');
+for(const t of ['KEEP_HANDS_AND_POSE','KEEP_DIRECT_GAZE_AND_WINK','KEEP_COTTON_SHIRT_AND_METAL_FASTENERS','KEEP_SKIN','KEEP_LIGHT','KEEP_ROOM','KEEP_CAMERA','KEEP_CROP'])assert.ok(dos.includes(t));
+
+const grupo=[{nombre:'Person 1',peinado,detalles:[gafas],color:'copper red hair'},{nombre:'Person 2',peinado:null,detalles:[aretes],color:'black hair'},{nombre:'Person 3',peinado:null,detalles:[],color:'blonde hair'}];
+const peloGrupo=motor.cambiarPeinados(base,grupo);
+assert.ok(peloGrupo.includes('Original hairstyle reference, only for Person 2 and Person 3'));
+assert.ok(peloGrupo.includes('Person 1: '+peinado.instruction)&&peloGrupo.includes('Hair color: copper red.'));
+const accesoriosGrupo=motor.cambiarAccesorios(base,grupo);
+assert.ok(accesoriosGrupo.includes('Original reference only for Person 2 and Person 3: ORIGINAL_RED_RECTANGULAR_GLASSES.'));
+assert.ok(accesoriosGrupo.includes('Person 1: '+gafas.prompt));
+assert.ok(accesoriosGrupo.includes('Person 2: '+aretes.prompt));
+assert.ok(accesoriosGrupo.includes('Original reference only for Person 1 and Person 3: ORIGINAL_SILVER_EARRINGS.'));
+assert.ok(accesoriosGrupo.includes('ORIGINAL_GOLD_NECKLACE'));
+
+const mixta=base.replace('KEEP_HANDS_AND_POSE','Her hand holds the sunglasses beside her shoulder.').replace('KEEP_COTTON_SHIRT_AND_METAL_FASTENERS','A cotton shirt with a metal ring fastener and a necklace.');
+const revision=motor.revisar(mixta);
+assert.ok(revision.tiposSeparados);
+assert.ok(revision.hallazgos.some(h=>h.tipo==='Pose'));
+assert.ok(revision.hallazgos.some(h=>h.tipo==='Outfit'));
+const salidaMixta=motor.cambiarAccesorios(mixta,[persona(null,[sinGafas])]);
+assert.ok(salidaMixta.includes('Her hand holds the sunglasses beside her shoulder.'),'Las acciones mixtas se señalan para revisión individual, no se borran a ciegas');
+assert.ok(salidaMixta.includes('A cotton shirt with a metal ring fastener'),'No se confunden los herrajes de ropa con joyas');
+
+const accesorios=ctx.DETAILS.filter(motor.esAccesorio);
+assert.equal(accesorios.length,25);assert.equal(accesorios.filter(d=>!d.remove).length,20);
+assert.equal(ctx.HAIRSTYLES.filter(h=>h.instruction).length,29);
+assert.ok([...ctx.HAIRSTYLES.filter(h=>h.instruction),...accesorios.filter(d=>!d.remove)].every(o=>o.reference===null),'Las 49 fotos pendientes no se presentan como generadas');
+assert.equal(new Set(accesorios.map(a=>a.id)).size,accesorios.length);
+for(const a of accesorios)assert.equal(a.excl,'acc-'+a.accessorySlot);
+const html=leer('index.html');
+assert.ok(html.includes('Referencia pendiente')&&html.includes("foto.loading='lazy'"));
+assert.ok(html.includes('card.append(referenciaEstilismo(h,\'hair\'),texto)'));
+assert.ok(html.includes('chip.append(referenciaEstilismo(d,\'accessory\'),texto)'));
+assert.ok(html.indexOf('assets/estilismo.js')<html.indexOf('assets/texto-escena.js'));
+assert.ok(leer('scripts/build-site.mjs').includes("'assets/estilismo.js'"));
+assert.ok(!/fetch\(|localStorage|document\./.test(leer('assets/estilismo.js')),'El motor no guarda ni envía los cuerpos');
+console.log('OK peinados, accesorios por tipo/persona, originales exactos, revisión de acciones mixtas y 49 referencias pendientes');

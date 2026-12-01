@@ -34,7 +34,7 @@ const MAX_EN_LINEA = 1536;
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const archivos = ['terminos.html', 'privacidad.html', 'migrar-ajustes.html', 'assets/favicon.svg',
   'assets/og.png', 'assets/legal.css', 'assets/migrar-ajustes.js', 'assets/ajustes-cuenta.js', 'assets/ajustes-datos.js',
-  'assets/creacion.js', 'assets/creacion-datos.js', 'assets/creacion.css', 'assets/fisico.js', 'assets/fisico-ui.js', 'assets/fisico.css', 'assets/texto-escena.js', 'assets/personajes-en-uso.js', 'assets/visual.css', 'data/catalog.js',
+  'assets/creacion.js', 'assets/creacion-datos.js', 'assets/creacion.css', 'assets/fisico.js', 'assets/fisico-ui.js', 'assets/fisico.css', 'assets/estilismo.js', 'assets/texto-escena.js', 'assets/personajes-en-uso.js', 'assets/visual.css', 'data/catalog.js',
   'data/modificadores.js', 'data/prendas-filtros.js', 'data/validar.js'];
 
 /**
@@ -70,12 +70,18 @@ export async function construirSitio(destino) {
   await mkdir(path.join(salida, 'data'), { recursive: true });
   const modificadores = await readFile(path.join(ROOT, 'data/modificadores.js'), 'utf8');
   const prendas = vm.runInNewContext(modificadores + '\nOUTFITS', {}, { timeout: 1000 });
+  const estilismo = vm.runInNewContext(modificadores + '\n[...HAIRSTYLES,...DETAILS]', {}, { timeout: 1000 });
+  const referencias = estilismo.filter(opcion=>opcion.reference).map(opcion=>{
+    if(!/^assets\/(?:peinados|accesorios)\/[a-z0-9-]+\.webp$/.test(opcion.reference))throw new Error('Referencia de estilismo inválida: '+opcion.id);
+    return opcion.reference;
+  });
   const fotos = prendas.filter(prenda => prenda.foto).map(({ id }) => {
     if (!/^[a-z0-9-]+$/.test(id)) throw new Error('ID de prenda inválido: ' + id);
     return 'assets/prendas/' + id + '.webp';
   });
   await mkdir(path.join(salida, 'assets/prendas'), { recursive: true });
-  for (const archivo of [...archivos, ...fotos]) await copyFile(path.join(ROOT, archivo), path.join(salida, archivo));
+  for(const carpeta of ['assets/peinados','assets/accesorios'])await mkdir(path.join(salida,carpeta),{recursive:true});
+  for (const archivo of [...archivos, ...fotos, ...new Set(referencias)]) await copyFile(path.join(ROOT, archivo), path.join(salida, archivo));
   let html = await minificarHtml(await readFile(path.join(ROOT, 'index.html'), 'utf8'));
   // El script del <head> precarga /api/catalog?desde=<sello>: el sello tiene
   // que ser el CATALOG_BUILT_AT del catalog.js que se publica junto a este

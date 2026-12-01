@@ -11,7 +11,8 @@
     // una introducción desconocida: el nombre puede estar antes de esa frase.
     return estilo.prefix + '\n\n' + texto;
   }
-  function cambiarPeinado(texto, peinado) {
+  function cambiarPeinado(texto, peinado, color = '') {
+    if (globalThis.WpEstilismo) return globalThis.WpEstilismo.cambiarPeinados(texto, [{nombre:'The person', peinado, color}]);
     return peinado?.instruction ? texto + ' Hairstyle note: ' + peinado.instruction + ' Keep her natural hair color.' : texto;
   }
   function agregarDetalles(texto, detalles = []) {
@@ -25,8 +26,10 @@
     let t = cambiarEstilo(texto, estilo, reglas.estilos);
     if (modo === 'solo') {
       t = reglas.cambiarPrenda(t, outfit, nombres);
-      t = cambiarPeinado(t, reglas.peinados.find(p => p.id === hair));
-      t = agregarDetalles(t, ids.map(id => reglas.detalles.find(d => d.id === id)));
+      t = cambiarPeinado(t, reglas.peinados.find(p => p.id === hair), reglas.coloresPelo?.[0]);
+      const detalles = ids.map(id => reglas.detalles.find(d => d.id === id)).filter(Boolean);
+      if (globalThis.WpEstilismo) t = globalThis.WpEstilismo.cambiarAccesorios(t, [{nombre:'The person',detalles}]);
+      t = agregarDetalles(t, detalles.filter(d => !globalThis.WpEstilismo?.esAccesorio(d)));
       if (reglas.fisico) t = reglas.fisico.aplicar(t, figure, reglas.obtenerPrenda(outfit));
     } else {
       t = reglas.aplicarPersonas(t, modo, nombres, { outfit, hair, details: ids, figure }, people);

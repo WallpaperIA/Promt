@@ -229,7 +229,65 @@ const HAIRSTYLES = [
   { id:'mono-bajo', tier:'free', name:'Moño bajo', desc:'Recogido prolijo en la nuca', instruction:'Restyle the hair into an elegant low bun at the nape with a clean part and a few natural flyaways. Preserve identities and each natural hair color.' },
   { id:'flequillo-recto', tier:'free', name:'Flequillo recto', desc:'Liso con flequillo sobre las cejas', instruction:'Restyle the hair into sleek straight lengths with an even fringe ending just above the eyebrows. Preserve facial proportions, identities and natural hair colors.' },
   { id:'shag', tier:'free', name:'Shag en capas', desc:'Capas livianas y puntas sueltas', instruction:'Restyle the hair into airy layered shag lengths with light face-framing pieces and softly tousled ends. Preserve identities and each natural hair color.' },
+  { id:'coleta-burbuja', tier:'free', name:'Coleta burbuja', desc:'Coleta con secciones redondeadas', instruction:'Restyle the hair into one high ponytail divided into soft rounded bubble sections by discreet hair ties. Keep realistic individual strands and the supplied hair color.' },
+  { id:'coleta-trenzada', tier:'free', name:'Coleta alta trenzada', desc:'Base pulida y una trenza larga', instruction:'Restyle the hair into a smooth high ponytail continuing as a single three-strand braid. Keep the braid separate from the shoulders and preserve the supplied hair color.' },
+  { id:'dos-coletas-bajas', tier:'free', name:'Dos coletas bajas', desc:'Raya al medio y lazos discretos', instruction:'Restyle the hair into two low ponytails secured behind the ears with discreet plain hair ties and a clean center part. Preserve the supplied hair color.' },
+  { id:'trenza-espiga', tier:'free', name:'Trenza de espiga', desc:'Trenzado fino sobre un hombro', instruction:'Restyle the hair into a single loose fishtail braid over one shoulder, with clearly interwoven narrow sections and a few natural flyaways. Preserve the supplied hair color.' },
+  { id:'trenza-francesa', tier:'free', name:'Trenza francesa', desc:'Una trenza desde la coronilla', instruction:'Restyle the hair into one French braid starting at the crown and continuing down the back. Show distinct woven sections and preserve the supplied hair color.' },
+  { id:'mono-bailarina', tier:'free', name:'Moño de bailarina', desc:'Recogido alto, compacto y pulido', instruction:'Restyle the hair into a compact round high ballet bun with a smooth scalp and a few realistic fine flyaways. Preserve the supplied hair color.' },
+  { id:'recogido-frances', tier:'free', name:'Recogido francés', desc:'Giro vertical recogido en la nuca', instruction:'Restyle the hair into a classic French twist, folded vertically at the back of the head with a softly controlled crown. Preserve the supplied hair color.' },
+  { id:'bob-ondulado', tier:'free', name:'Bob ondulado', desc:'Hasta la mandíbula con ondas suaves', instruction:'Restyle the hair into a jaw-length wavy bob with loose soft bends, a natural part and realistic strand texture. Preserve the supplied hair color.' },
+  { id:'lob-ondas', tier:'free', name:'Lob con ondas', desc:'Corte a la clavícula y ondas amplias', instruction:'Restyle the hair into a collarbone-length long bob with broad soft waves and lightly textured ends. Preserve the supplied hair color.' },
+  { id:'afro-natural', tier:'free', name:'Afro natural', desc:'Rizos cerrados y volumen redondeado', instruction:'Restyle the hair into a rounded natural afro with tightly coiled curls, believable density and clearly defined fine texture. Preserve the supplied hair color and facial identity.' },
 ];
+
+// Las referencias se añaden después de generarlas en Gemini y revisarlas.
+// null significa pendiente; no se muestra una foto de otro peinado.
+for(const peinado of HAIRSTYLES)if(peinado.instruction)peinado.reference=null;
+
+// Accesorios personales: se guardan junto con Extras, también por persona.
+// Una selección por tipo. No elegir ninguno conserva lo que trae la escena.
+const accesorios = [
+  ['eyewear','Lentes',[
+    ['none','Sin lentes','Retirar lentes de la escena',null],
+    ['rectangular','Lentes rectangulares','Montura negra fina y cristales transparentes','Use one pair of thin black rectangular eyeglasses with clear lenses, realistic temple arms and restrained reflections that keep the eyes visible.'],
+    ['round','Lentes redondos','Montura metálica plateada','Use one pair of thin silver round eyeglasses with clear lenses and realistic nose pads, keeping the eyes and direct gaze visible.'],
+    ['cat-eye','Lentes cat eye','Montura carey y puntas elevadas','Use one pair of tortoiseshell cat-eye glasses with clear lenses, subtly raised outer corners and realistic proportions, keeping direct eye contact visible.'],
+    ['aviator','Lentes aviador','Metal dorado y cristales con tinte suave','Use one pair of gold-toned aviator sunglasses with a light translucent tint, a thin double bridge and realistic reflections, keeping the eyes readable and directed at the lens.'],
+  ]],
+  ['earrings','Aretes',[
+    ['none','Sin aretes','Retirar aretes de la escena',null],
+    ['gold-hoops','Argollas doradas pequeñas','Aros lisos junto al lóbulo','Use a matching pair of small smooth gold hoop earrings, one naturally attached to each visible earlobe.'],
+    ['silver-hoops','Argollas plateadas','Aros finos de tamaño mediano','Use a matching pair of medium thin silver hoop earrings, attached naturally to the earlobes and visible only where the hair and crop allow.'],
+    ['pearl-studs','Aretes de perla','Perlas pequeñas junto al lóbulo','Use a matching pair of small pearl stud earrings with realistic luster and natural attachment to each visible earlobe.'],
+    ['silver-drops','Aretes colgantes','Gotas plateadas de diseño sencillo','Use a matching pair of simple slim silver drop earrings with believable length, weight and earlobe attachment.'],
+    ['ear-cuff','Ear cuff plateado','Aro sencillo en el borde de la oreja','Use one slim silver ear cuff fitted naturally around the upper outer rim of a visible ear, without changing the ear shape.'],
+  ]],
+  ['necklace','Collares',[
+    ['none','Sin collar','Retirar collares de la escena',null],
+    ['gold-chain','Cadena dorada fina','Cadena lisa junto a las clavículas','Use one fine plain gold necklace resting naturally along the collarbones, with small realistic chain links and restrained reflections.'],
+    ['silver-pendant','Colgante plateado','Cadena fina y medallón pequeño','Use one fine silver necklace with a small round pendant resting naturally below the collarbones, consistent with gravity and the existing pose.'],
+    ['pearls','Collar de perlas','Una vuelta de perlas pequeñas','Use one single-strand necklace of small pearls with realistic luster, resting naturally at the base of the neck.'],
+    ['plain-choker','Choker negro sencillo','Cinta lisa y estrecha al cuello','Use one narrow plain black fabric choker resting comfortably around the neck with a realistic soft fabric texture.'],
+  ]],
+  ['bracelet','Pulseras y relojes',[
+    ['none','Sin pulseras ni reloj','Retirar accesorios de las muñecas',null],
+    ['gold-chain','Pulsera de cadena dorada','Eslabones finos en una muñeca','Use one fine gold chain bracelet on one naturally visible wrist, with believable drape and distinct links.'],
+    ['silver-bangle','Brazalete plateado','Aro metálico liso y estrecho','Use one slim smooth silver bangle on one naturally visible wrist, with realistic clearance and restrained reflections.'],
+    ['leather-watch','Reloj de correa de cuero','Esfera sencilla y correa marrón','Use one simple round wristwatch with a brown leather strap on a naturally visible wrist, with a realistic buckle and no brand or readable lettering.'],
+    ['woven-band','Pulsera tejida','Banda textil estrecha y neutra','Use one narrow neutral-colored woven textile bracelet on one naturally visible wrist, with clearly defined fabric texture.'],
+  ]],
+  ['rings','Anillos',[
+    ['none','Sin anillos','Retirar anillos de las manos',null],
+    ['gold-band','Anillo dorado fino','Un aro liso en una mano','Use one thin plain gold band on a naturally visible ring finger, following the finger anatomy without changing the gesture.'],
+    ['silver-band','Anillo plateado fino','Un aro liso de acabado plateado','Use one thin plain silver band on a naturally visible ring finger with realistic metal reflections and no change to the hand gesture.'],
+    ['signet','Anillo sello plateado','Sello pequeño de superficie lisa','Use one small silver signet ring with a plain unengraved face on a naturally visible finger, without enlarging the hand or changing its pose.'],
+  ]],
+];
+for(const [slot,grupo,opciones]of accesorios)for(const [clave,name,desc,prompt]of opciones){
+  DETAILS.push({id:'acc-'+slot+'-'+clave,name,desc,group:'Accesorios · '+grupo,excl:'acc-'+slot,accessorySlot:slot,remove:clave==='none',reference:null,
+    prompt:prompt||'Remove all '+({eyewear:'eyeglasses and sunglasses, including glasses worn on the head',earrings:'earrings and ear cuffs',necklace:'necklaces, pendants and chokers',bracelet:'bracelets, bangles and wristwatches',rings:'finger rings'}[slot])+' from this person. Preserve the natural anatomy and the existing gesture.'});
+}
 
 const listas={STYLES,OUTFITS,HAIRSTYLES,FORMATS,DETAILS};
 if(typeof document!=='undefined')globalThis.WP_MODIFICADORES=listas;
