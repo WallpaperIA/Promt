@@ -72,7 +72,8 @@ export async function construirSitio(destino) {
   const prendas = vm.runInNewContext(modificadores + '\nOUTFITS', {}, { timeout: 1000 });
   const estilismo = vm.runInNewContext(modificadores + '\n[...HAIRSTYLES,...DETAILS]', {}, { timeout: 1000 });
   const referencias = estilismo.filter(opcion=>opcion.reference).map(opcion=>{
-    if(!/^assets\/(?:peinados|accesorios)\/[a-z0-9-]+\.webp$/.test(opcion.reference))throw new Error('Referencia de estilismo inválida: '+opcion.id);
+    if(opcion.referenceSource!=='Gemini'||opcion.referenceReviewed!==true)throw new Error('Referencia sin generación y revisión declaradas: '+opcion.id);
+    if(!/^assets\/(?:peinados|accesorios|fondos)\/[a-z0-9-]+\.webp$/.test(opcion.reference))throw new Error('Referencia de estilismo inválida: '+opcion.id);
     return opcion.reference;
   });
   const fotos = prendas.filter(prenda => prenda.foto).map(({ id }) => {
@@ -80,7 +81,7 @@ export async function construirSitio(destino) {
     return 'assets/prendas/' + id + '.webp';
   });
   await mkdir(path.join(salida, 'assets/prendas'), { recursive: true });
-  for(const carpeta of ['assets/peinados','assets/accesorios'])await mkdir(path.join(salida,carpeta),{recursive:true});
+  for(const carpeta of ['assets/peinados','assets/accesorios','assets/fondos'])await mkdir(path.join(salida,carpeta),{recursive:true});
   for (const archivo of [...archivos, ...fotos, ...new Set(referencias)]) await copyFile(path.join(ROOT, archivo), path.join(salida, archivo));
   let html = await minificarHtml(await readFile(path.join(ROOT, 'index.html'), 'utf8'));
   // El script del <head> precarga /api/catalog?desde=<sello>: el sello tiene

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import vm from 'node:vm';
 
 const leer=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
@@ -60,14 +60,40 @@ assert.ok(salidaMixta.includes('A cotton shirt with a metal ring fastener'),'No 
 const accesorios=ctx.DETAILS.filter(motor.esAccesorio);
 assert.equal(accesorios.length,25);assert.equal(accesorios.filter(d=>!d.remove).length,20);
 assert.equal(ctx.HAIRSTYLES.filter(h=>h.instruction).length,29);
-assert.ok([...ctx.HAIRSTYLES.filter(h=>h.instruction),...accesorios.filter(d=>!d.remove)].every(o=>o.reference===null),'Las 49 fotos pendientes no se presentan como generadas');
+const referencias=[...ctx.HAIRSTYLES.filter(h=>h.instruction),...accesorios.filter(d=>!d.remove),...ctx.DETAILS.filter(motor.esFondo)];
+for(const o of referencias)assert.ok(o.reference===null||(o.referenceSource==='Gemini'&&o.referenceReviewed===true&&/^assets\/(?:peinados|accesorios|fondos)\/[a-z0-9-]+\.webp$/.test(o.reference)&&existsSync(new URL('../'+o.reference,import.meta.url))),'Cada referencia publicada debe estar generada, revisada y disponible: '+o.id);
 assert.equal(new Set(accesorios.map(a=>a.id)).size,accesorios.length);
 for(const a of accesorios)assert.equal(a.excl,'acc-'+a.accessorySlot);
 const html=leer('index.html');
 assert.ok(html.includes('Referencia pendiente')&&html.includes("foto.loading='lazy'"));
 assert.ok(html.includes('card.append(referenciaEstilismo(h,\'hair\'),texto)'));
-assert.ok(html.includes('chip.append(referenciaEstilismo(d,\'accessory\'),texto)'));
+assert.ok(html.includes("chip.append(referenciaEstilismo(d,d.accessorySlot?'accessory':'background'),texto)"));
 assert.ok(html.indexOf('assets/estilismo.js')<html.indexOf('assets/texto-escena.js'));
 assert.ok(leer('scripts/build-site.mjs').includes("'assets/estilismo.js'"));
 assert.ok(!/fetch\(|localStorage|document\./.test(leer('assets/estilismo.js')),'El motor no guarda ni envía los cuerpos');
 console.log('OK peinados, accesorios por tipo/persona, originales exactos, revisión de acciones mixtas y 49 referencias pendientes');
+
+// Fondos: la selección sustituye sólo los bloques ambientales y conserva
+// los datos necesarios para que la postura siga apoyada en el lugar nuevo.
+const fondos=ctx.DETAILS.filter(motor.esFondo);
+assert.equal(fondos.length,22);
+const luz=ctx.DETAILS.find(d=>d.id==='li-window');
+const apoyada=base.replace('KEEP_HANDS_AND_POSE','__N__ sits on a stool with one palm on the table.').replace('KEEP_CAMERA','A single phone sees the mirror reflection.');
+assert.equal(motor.cambiarFondo(apoyada,null),apoyada,'Original es exacto');
+for(const fondo of fondos){
+  const salida=motor.cambiarFondo(apoyada,fondo);
+  assert.ok(!salida.includes('KEEP_ROOM')&&!salida.includes('KEEP_LIGHT'));
+  for(const t of [fondo.background,fondo.lighting,fondo.environment,'KEEP_DIRECT_GAZE_AND_WINK','KEEP_COTTON_SHIRT_AND_METAL_FASTENERS','KEEP_SKIN','KEEP_CROP','ORIGINAL_RED_RECTANGULAR_GLASSES','sits on a stool with one palm on the table','phone sees the mirror reflection','Required original supports or capture elements: stool, table, mirror.'])assert.ok(salida.includes(t),fondo.id+': conserva pose y captura');
+  assert.ok(salida.endsWith('16:9 4K ultra-sharp resolution.'));
+  const elegida=motor.cambiarFondo(apoyada,fondo,luz);
+  assert.ok(elegida.includes(luz.prompt)&&!elegida.includes(fondo.lighting),'La luz explícita sustituye la recomendada');
+  assert.equal((elegida.match(/^Lighting:/gm)||[]).length,1);
+}
+const antiguo='Portrait of __N__, sitting on a bench in an old room, with a hand on the bench.';
+assert.ok(motor.cambiarFondo(antiguo,fondos[0]).startsWith(antiguo),'Los párrafos mixtos no se recortan por palabras');
+assert.ok(fondos.every(f=>f.excl==='fondo'));
+const nieve=fondos.find(f=>f.id==='bg-snow');
+assert.ok(/pores/i.test(nieve.environment)&&/breath/i.test(nieve.environment));
+assert.ok(/perspiration/i.test(fondos.find(f=>f.id==='bg-beach-sun').environment));
+assert.ok(/stay on the window/i.test(fondos.find(f=>f.id==='bg-rain-window').environment));
+console.log('OK 22 fondos, Original exacto, luz elegida, clima coherente y conservación de apoyos, ropa y captura');

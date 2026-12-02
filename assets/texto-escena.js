@@ -22,7 +22,13 @@
   function construir(texto, opciones, reglas) {
     const { modo = 'solo', nombres = [], style, outfit = 'none', hair = 'none', format = '16-9', details = [], figure = {}, people = {} } = opciones;
     const estilo = reglas.estilos.find(s => s.id === style) || reglas.estilos[0];
-    const ids = Array.from(details);
+    const elegidos = Array.from(details).map(id=>reglas.detalles.find(d=>d.id===id)).filter(Boolean);
+    const ambiente = globalThis.WpEstilismo;
+    const fondo = ambiente?.cambiarFondo ? elegidos.filter(d=>ambiente.esFondo(d)).at(-1) : null;
+    const luz = fondo ? elegidos.filter(d=>d.group==='Luz').at(-1) : null;
+    // Fondo y luz son comunes: se aplican una sola vez después de resolver
+    // los detalles de cada persona y no se duplican como notas personales.
+    const ids = Array.from(details).filter(id=>!fondo || !elegidos.some(d=>d.id===id&&(ambiente.esFondo(d)||d.group==='Luz')));
     let t = cambiarEstilo(texto, estilo, reglas.estilos);
     if (modo === 'solo') {
       t = reglas.cambiarPrenda(t, outfit, nombres);
@@ -34,6 +40,7 @@
     } else {
       t = reglas.aplicarPersonas(t, modo, nombres, { outfit, hair, details: ids, figure }, people);
     }
+    if(fondo)t=ambiente.cambiarFondo(t,fondo,luz);
     const formato = reglas.formatos.find(f => f.id === format);
     if (formato && format !== '16-9') t = reglas.cambiarFormato(t, formato);
     return reglas.aplicarMedio(t, estilo?.id);

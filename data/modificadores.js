@@ -158,6 +158,34 @@ const FORMATS = [
 ];
 
 
+// Los fondos siguen dentro de Extras. Cada opción lleva su luz y respuesta
+// ambiental; la prenda, las personas y los apoyos siguen siendo de la escena.
+const FONDOS = [
+  ['bg-blur','Difuminado','Profundidad suave y fondo desenfocado','A softly defocused neutral setting with creamy photographic bokeh and clear separation behind the people','Soft broad illumination with gentle natural falloff','Keep natural skin texture and fine hair detail in the plane of focus'],
+  ['bg-dark','Estudio negro mate','Fondo negro y luz lateral amplia','An uncluttered matte black photography studio backdrop','One broad soft side light with restrained fill, subtle highlights and believable shadow transitions','Keep natural skin pores and fine texture visible where the existing framing resolves them'],
+  ['bg-clean','Pared limpia','Pared lisa y composición despejada','A plain smooth pale neutral wall with no decorative objects competing with the people','Soft balanced photographic light with a gentle grounding shadow','Keep natural skin texture and realistic color variation'],
+  ['bg-white','Estudio blanco infinito','Fondo y suelo blancos continuos','An empty seamless white photography studio with a smooth cyclorama curving into a matte white floor','Broad soft studio illumination with a delicate grounding shadow and subtle tonal depth','Preserve natural skin pores, fine hairs and small tonal variations without smoothing'],
+  ['bg-bokeh','Luces bokeh','Luces nocturnas suaves al fondo','Distant city lights dissolved into soft round bokeh behind the people, with no legible signs','Soft neutral light on the faces and restrained distant light reflections','Keep realistic skin texture, natural eye catchlights and photographic color'],
+  ['bg-haze','Neblina suave','Profundidad atmosférica discreta','A simple distant landscape receding into light natural atmospheric haze','Soft diffused daylight with delicate separation through the haze','Keep faces and visible skin detailed while the haze stays behind the people'],
+  ['bg-nature','Naturaleza','Follaje verde desenfocado','A quiet natural setting with softly defocused green foliage and uncluttered depth','Soft filtered daylight with natural green reflected fill','Preserve natural skin color, pores and individual hair strands'],
+  ['bg-cream','Estudio crema cálido','Crema liso y luz de ventana','An empty seamless warm cream photography studio with a plain matte floor and no decorative objects','Broad directional window-like light from one side with soft warm shadow transitions','Keep pores, fine hairs and small natural skin imperfections visible at the existing photographic scale'],
+  ['bg-pearl','Estudio gris perla','Gris suave y profundidad editorial','An uncluttered seamless pearl-gray studio backdrop and matte floor','Soft sculpting editorial light with a restrained brighter side and gentle fill','Preserve realistic skin microtexture and separate hair strands'],
+  ['bg-beach-sun','Playa tropical soleada','Arena clara, mar turquesa y calor','A clean tropical beach with pale sand, turquoise sea and a simple distant horizon','Bright natural sunshine with pale-sand reflected fill and coherent soft-edged facial shadows','Warm outdoor conditions create a restrained natural perspiration sheen and a few tiny droplets on the forehead and temples; retain pores and fine skin texture'],
+  ['bg-beach-golden','Playa al atardecer','Mar tranquilo y luz dorada','A quiet open beach with clear sand, calm sea and a distant low horizon at sunset','Low warm golden sunlight with soft sea reflections and believable warm shadow transitions','A light sea breeze moves loose hair naturally; preserve visible pores and subtle natural skin sheen'],
+  ['bg-snow','Paisaje nevado luminoso','Nieve blanca y luz fría suave','An open clean snow-covered landscape with a simple distant mountain silhouette','Soft cool daylight reflected by snow, balanced to retain natural skin color and detail','Subtle cold-weather redness on cheeks and nose and faint breath condensation; preserve natural pores and fine skin texture without an artificial frosted coating'],
+  ['bg-snowfall','Nevada suave','Copos finos y paisaje desenfocado','A softly defocused snowy landscape during a gentle light snowfall','Broad overcast winter daylight with natural snow-reflected fill','A few small snowflakes settle on existing hair and shoulders, with mild cold-weather cheek redness and faint breath condensation; retain natural pores and skin texture'],
+  ['bg-pool','Piscina turquesa minimalista','Agua luminosa y piedra clara','A minimal turquoise swimming pool beside a pale stone edge, with a quiet uncluttered background','Natural daylight with restrained water-bounce reflections and coherent soft shadows','Keep natural skin microtexture and subtle reflected water highlights on already visible skin'],
+  ['bg-waterfall','Cascada sobre roca oscura','Roca negra, agua y bruma fina','A softly defocused waterfall flowing over dark natural rock behind the people','Soft daylight reflected by moving water and dark rock','Fine waterfall mist leaves a few small water droplets on hair and existing exposed shoulders; keep pores and realistic wet hair strands'],
+  ['bg-dunes','Dunas doradas','Arena ondulada y brisa cálida','Clean rolling golden desert dunes with a quiet open horizon','Low warm side light with smooth dune shadows and natural sand-reflected fill','Warm dry air and a light breeze create slight natural perspiration sheen and gentle hair movement; preserve fine skin texture'],
+  ['bg-tropical','Jardín tropical húmedo','Hojas grandes y luz filtrada','An uncluttered tropical garden with large softly defocused green leaves behind the people','Soft filtered daylight with restrained warm highlights and natural green reflected fill','Humid air creates a subtle natural perspiration sheen; preserve pores, fine hairs and realistic skin color'],
+  ['bg-terracotta','Pared terracota al sol','Tonos cálidos y sombras de hojas','A clean warm terracotta wall with a simple matte ground plane','Warm late-afternoon side light with soft leaf shadows mostly on the wall','Keep realistic skin pores and fine hair detail with restrained warm reflected color'],
+  ['bg-rain-window','Ventanal con lluvia','Gotas en el cristal y luz suave','An indoor position beside a rain-covered window, with the exterior softly defocused beyond the glass','Broad soft overcast window light with gentle neutral shadow transitions','Rain droplets stay on the window; keep the people dry indoors and preserve natural skin pores and fine texture'],
+  ['bg-volcanic','Costa de roca volcánica','Piedra negra y mar azul profundo','A clean dark volcanic-rock coastline with deep blue sea and a simple distant horizon','Soft naturally diffused coastal daylight and restrained blue sea reflections','A light sea breeze moves loose strands naturally; retain natural pores, realistic skin color and fine texture'],
+  ['bg-golden-field','Campo dorado al atardecer','Hierba suave y luz cálida','A softly defocused field of golden grasses with a quiet distant horizon','Warm late-afternoon side and edge light with soft natural fill on faces','A light breeze moves loose hair and distant grasses; preserve natural pores and fine skin texture'],
+  ['bg-mediterranean','Patio de piedra mediterráneo','Piedra clara, arco sencillo y luz lateral','An uncluttered Mediterranean stone courtyard with weathered pale walls and one simple arch in the background','Warm afternoon side light entering through the arch with gentle stone-reflected fill','Retain realistic skin pores, fine hairs and subtle natural tonal variation'],
+].map(([id,name,desc,background,lighting,environment])=>({id,name,desc,group:'Fondo',excl:'fondo',background,lighting,environment,reference:null,
+  prompt:background+'. '+lighting+'. '+environment+'. Preserve the existing people, clothing, pose, required supports and crop.'}));
+
 const DETAILS = [
   // Piel
   { id:'stretch-marks', name:'Estrías',        group:'Piel',       prompt:'visible stretch marks on hips and thighs, hyper-realistic skin texture' },
@@ -178,13 +206,7 @@ const DETAILS = [
   { id:'tan-lines',     name:'Marca de sol',    group:'Extras',     prompt:'visible bikini tan lines on skin' },
   { id:'sweat',         name:'Sudor',           group:'Extras',     prompt:'glistening sweat on skin, dewy glow' },
   // Fondo — excluyentes entre sí: dos fondos a la vez se contradicen.
-  { id:'bg-blur',     name:'Difuminado',    group:'Fondo', excl:'fondo', prompt:'shallow depth of field, background melting into soft creamy bokeh, the subject sharply separated from it' },
-  { id:'bg-dark',     name:'Oscuro',        group:'Fondo', excl:'fondo', prompt:'plain dark backdrop, deep shadow behind the subject for maximum contrast' },
-  { id:'bg-clean',    name:'Limpio',        group:'Fondo', excl:'fondo', prompt:'plain smooth wall behind the subject, uncluttered, nothing competing for attention' },
-  { id:'bg-white',    name:'Blanco',        group:'Fondo', excl:'fondo', prompt:'seamless white studio backdrop, bright and evenly lit' },
-  { id:'bg-bokeh',    name:'Luces bokeh',   group:'Fondo', excl:'fondo', prompt:'distant city lights behind the subject dissolved into round glowing bokeh' },
-  { id:'bg-haze',     name:'Neblina',       group:'Fondo', excl:'fondo', prompt:'soft atmospheric haze behind the subject, light catching the air' },
-  { id:'bg-nature',   name:'Naturaleza',    group:'Fondo', excl:'fondo', prompt:'blurred green foliage behind the subject, natural outdoor depth' },
+  ...FONDOS,
   // Luz — también excluyentes: definen de dónde y cómo viene la luz.
   { id:'li-window',   name:'De ventana',    group:'Luz',   excl:'luz',   prompt:'soft directional daylight from a nearby window, gentle falloff across the body' },
   { id:'li-golden',   name:'Hora dorada',   group:'Luz',   excl:'luz',   prompt:'warm golden hour sunlight, long soft shadows, amber tones' },
@@ -289,6 +311,33 @@ for(const [slot,grupo,opciones]of accesorios)for(const [clave,name,desc,prompt]o
     prompt:prompt||'Remove all '+({eyewear:'eyeglasses and sunglasses, including glasses worn on the head',earrings:'earrings and ear cuffs',necklace:'necklaces, pendants and chokers',bracelet:'bracelets, bangles and wristwatches',rings:'finger rings'}[slot])+' from this person. Preserve the natural anatomy and the existing gesture.'});
 }
 
+// Sólo entran referencias generadas en Gemini, revisadas y disponibles en
+// el repositorio. Las restantes mantienen null y su indicación de pendiente.
+const REFERENCIAS_ESTILISMO={
+  "bg-white": "assets/fondos/bg-white.webp",
+  "bg-cream": "assets/fondos/bg-cream.webp",
+  "bg-pearl": "assets/fondos/bg-pearl.webp",
+  "bg-beach-sun": "assets/fondos/bg-beach-sun.webp",
+  "bg-beach-golden": "assets/fondos/bg-beach-golden.webp",
+  "bg-snow": "assets/fondos/bg-snow.webp",
+  "bg-snowfall": "assets/fondos/bg-snowfall.webp",
+  "bg-pool": "assets/fondos/bg-pool.webp",
+  "bg-waterfall": "assets/fondos/bg-waterfall.webp",
+  "bg-dunes": "assets/fondos/bg-dunes.webp",
+  "bg-tropical": "assets/fondos/bg-tropical.webp",
+  "bg-terracotta": "assets/fondos/bg-terracotta.webp",
+  "bg-rain-window": "assets/fondos/bg-rain-window.webp",
+  "bg-volcanic": "assets/fondos/bg-volcanic.webp",
+  "bg-golden-field": "assets/fondos/bg-golden-field.webp",
+  "bg-mediterranean": "assets/fondos/bg-mediterranean.webp",
+  "bg-blur": "assets/fondos/bg-blur.webp",
+  "bg-dark": "assets/fondos/bg-dark.webp",
+  "bg-clean": "assets/fondos/bg-clean.webp",
+  "bg-bokeh": "assets/fondos/bg-bokeh.webp",
+  "bg-haze": "assets/fondos/bg-haze.webp",
+  "bg-nature": "assets/fondos/bg-nature.webp"
+};
+for(const opcion of [...HAIRSTYLES,...DETAILS])if(REFERENCIAS_ESTILISMO[opcion.id])Object.assign(opcion,{reference:REFERENCIAS_ESTILISMO[opcion.id],referenceSource:'Gemini',referenceReviewed:true});
 const listas={STYLES,OUTFITS,HAIRSTYLES,FORMATS,DETAILS};
 if(typeof document!=='undefined')globalThis.WP_MODIFICADORES=listas;
 // build-catalog y el validador de combinaciones leen los mismos nombres en

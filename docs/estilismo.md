@@ -1,6 +1,6 @@
-# Peinados y accesorios
+# Peinados, accesorios y fondos
 
-La fuente pública `data/modificadores.js` ofrece 29 peinados y 20 accesorios,
+La fuente pública `data/modificadores.js` ofrece 29 peinados, 20 accesorios y 22 fondos,
 además de Original y cinco controles para retirar un tipo de accesorio.
 Se conservan los identificadores y preferencias anteriores. Los accesorios
 son detalles personales con `accessorySlot` y una exclusividad por tipo:
@@ -9,10 +9,11 @@ se pueden elegir por separado en Solo, Dúo y Trío.
 
 Las tarjetas muestran la referencia junto al nombre cuando `reference`
 contiene una ruta revisada de `assets/peinados/<id>.webp` o
-`assets/accesorios/<id>.webp`. Un valor `null` muestra «Referencia pendiente».
+`assets/accesorios/<id>.webp` o `assets/fondos/<id>.webp`. Un valor `null` muestra «Referencia pendiente».
 El build copia únicamente referencias declaradas y falla ante rutas
 inválidas o archivos ausentes. Las referencias se generan en Gemini y se
-revisan antes de asignar la ruta. Esta preparación todavía no incluye fotos.
+revisan antes de asignar la ruta. Sólo las referencias con origen Gemini,
+revisión declarada y archivo disponible entran al build. Las demás siguen pendientes.
 
 `assets/estilismo.js` es un motor puro que calcula el texto al copiar. No
 consulta la red, guarda originales ni cambia los cuerpos de la base.
@@ -23,9 +24,10 @@ La copia de una ficha y la copia masiva siguen usando el mismo motor.
 
 ## Revisión privada de las fichas
 
-La ampliación requiere revisar individualmente los cuerpos actuales desde
-el panel. La revisión del catálogo real sigue pendiente. No se debe usar un
-informe antiguo para sobrescribir textos actuales.
+Se completó una lectura del catálogo privado actual para localizar referencias
+de peinado y accesorios. La normalización de los cuerpos detectados sigue
+pendiente; esa lectura no certifica sustituciones ni correspondencia fotográfica.
+No se debe usar un informe antiguo para sobrescribir textos actuales.
 
 1. Guardar un respaldo privado de las tres variantes actuales de la ficha.
 2. Identificar accesorios en apertura, Expression, Outfit, Hair, Framing y
@@ -51,6 +53,27 @@ bloques que requieren revisión y no modifica el texto.
 Los cuerpos privados y los respaldos no se incluyen en este repositorio.
 No se modifican prendas, fotos anteriores, ilustraciones protegidas ni el
 recorrido de copia como parte de esta ampliación.
+
+## Fondos dentro del menú actual
+
+Se conserva el grupo Fondo de Extras: no hay un panel ni almacenamiento nuevo.
+Original elimina sólo la elección de fondo. Elegir un fondo aplica escenario,
+luz recomendada y respuesta ambiental una sola vez para Solo, Dúo o Trío.
+Una luz elegida explícitamente tiene prioridad sobre la recomendada.
+
+El motor sustituye Background/Fondo, Lighting/Iluminación y Environment cuando
+están separados. Mantiene ropa, pose, mirada, guiños, encuadre y las referencias
+de apoyos o espejos presentes en la acción y la captura. Los poros se conservan
+a la escala del encuadre; el calor, frío, brisa o humedad pertenecen al ambiente
+elegido y no cambian el vestuario. La lluvia del ventanal queda en el cristal.
+
+En párrafos antiguos donde el escenario comparte frase con la pose, el texto
+se conserva y se añade la selección explícita. Es una compatibilidad provisional:
+la sustitución completa de referencias ambientales mezcladas requiere revisar
+esa estructura. Los cuerpos canónicos de la base no se reescriben en lote.
+
+Las fotos de fondo representan sólo el entorno, sin modelos. Sólo se publican
+como referencias del selector; no se sustituyen las fotos de ninguna escena.
 
 ## Validación
 

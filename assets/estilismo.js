@@ -1,4 +1,4 @@
-// Reglas públicas de peinado y accesorios. Los originales privados no se
+// Reglas públicas de peinado, accesorios y fondo. Los originales privados no se
 // guardan ni se modifican aquí: el resultado se calcula al copiar.
 (function () {
   'use strict';
@@ -46,6 +46,35 @@
     return texto.trimEnd() + '\n\nHairstyle override: ' + descripcion('Keep the hairstyle described in the original scene.') + '\nThe selected hairstyle replaces earlier hairstyle descriptions only for the listed participants.';
   }
   function esAccesorio(detalle) { return typeof detalle?.accessorySlot === 'string'; }
+  function esFondo(detalle) { return detalle?.group === 'Fondo' && typeof detalle.prompt === 'string'; }
+  function cambiarFondo(texto, fondo, luz) {
+    if (!esFondo(fondo)) return texto;
+    const partes = bloques(texto);
+    // Sólo se conservan apoyos nombrados en la acción o la captura, no todo
+    // el mobiliario decorativo del fondo que se está sustituyendo.
+    const accion = [texto.slice(0,partes[0]?.inicio ?? texto.length), ...partes.filter(b=>/^(Pose|Camera|Framing|C[aá]mara|Encuadre)$/i.test(b.tipo)).map(b=>texto.slice(b.contenido,b.fin))].join(' ');
+    const apoyos = [...new Set((accion.match(/\b(?:chairs?|stools?|benches|bench|sofas?|couches|couch|beds?|mattresses|mattress|tables?|countertops?|counters?|desks?|railings?|mirrors?|walls?|floors?|ground|sillas?|taburetes?|bancos?|sof[aá]s?|camas?|colchones|colch[oó]n|mesas?|barandillas?|espejos?|paredes|pared|suelo)\b/gi)||[]).map(s=>s.toLowerCase()))];
+    const entorno = fondo.environment || 'Preserve natural skin texture at the existing framing scale.';
+    let cambio = reemplazarBloque(texto,/^(Background|Fondo)$/i,()=>fondo.background || fondo.prompt);
+    let resultado = cambio.texto;
+    const luzElegida = luz?.group==='Luz' && luz.prompt ? luz.prompt : fondo.lighting;
+    const luzCambiada = luzElegida ? reemplazarBloque(resultado,/^(Lighting|Iluminaci[oó]n)$/i,()=>luzElegida) : {texto:resultado,encontrados:0};
+    resultado = luzCambiada.texto;
+    const ambiente = reemplazarBloque(resultado,/^(Environment|Ambiente)$/i,()=>entorno);
+    resultado = ambiente.texto;
+    const nuevas=[];
+    if(!cambio.encontrados)nuevas.push('Background: '+(fondo.background || fondo.prompt));
+    if(luzElegida&&!luzCambiada.encontrados)nuevas.push('Lighting: '+luzElegida);
+    if(!ambiente.encontrados)nuevas.push('Environment: '+entorno);
+    const conservar='Use this background, lighting and environmental response in place of earlier location and weather descriptions. Preserve identities, expressions, gaze, winks, clothing, body pose, hand positions, camera, framing and the positions and contact points of supports required by the pose. Keep any mirror or selfie device required by the capture. Apply environmental skin and hair details only where already visible at the existing image scale.';
+    nuevas.push('Scene continuity: '+conservar+(apoyos.length?' Required original supports or capture elements: '+apoyos.join(', ')+'.':''));
+    // Los párrafos antiguos mezclan lugar y pose. Se conservan íntegros y
+    // se añade la selección explícita; no se recortan acciones por palabras.
+    const insertar=bloques(resultado).find(b=>/^(Camera|Framing|C[aá]mara|Encuadre|Resolution|Format|Resoluci[oó]n|Formato)$/i.test(b.tipo))?.inicio
+      ?? resultado.search(/^\d{1,2}:\d{1,2}[^\r\n]*(?:resolution|resoluci[oó]n)/mi);
+    const nota=nuevas.join('\n')+'\n';
+    return insertar>=0 ? resultado.slice(0,insertar)+nota+resultado.slice(insertar) : resultado.trimEnd()+'\n\n'+nota.trimEnd();
+  }
   function resolverAccesorios(detalles) {
     const porTipo = new Map();
     for (const d of detalles) if (esAccesorio(d)) porTipo.set(d.accessorySlot,d);
@@ -91,5 +120,5 @@
     const dedicados=partes.filter(b=>/^(Accessories|Accesorios)$/i.test(b.tipo));
     return {bloqueAccesorios:dedicados.length>0,tiposSeparados:dedicados.length>0&&dedicados.every(b=>/^\s*(?:Eyewear|Earrings|Necklace|Bracelet|Rings|Hair accessory|Headwear)\s*:/i.test(texto.slice(b.contenido,b.fin))), hallazgos};
   }
-  globalThis.WpEstilismo = Object.freeze({bloques,colores,cambiarPeinados,cambiarAccesorios,resolverAccesorios,esAccesorio,revisar});
+  globalThis.WpEstilismo = Object.freeze({bloques,colores,cambiarPeinados,cambiarAccesorios,cambiarFondo,resolverAccesorios,esAccesorio,esFondo,revisar});
 })();

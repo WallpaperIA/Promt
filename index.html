@@ -2764,7 +2764,7 @@ const TELAS_PRENDA=[['algodon','Algodón'],['lino','Lino'],['denim','Denim'],['p
 function referenciaEstilismo(opcion,tipo){
   const caja=document.createElement('span');caja.className='styling-thumb';
   const ruta=opcion.reference;
-  if(typeof ruta==='string'&&/^assets\/(?:peinados|accesorios)\/[a-z0-9-]+\.webp$/.test(ruta)){
+  if(typeof ruta==='string'&&/^assets\/(?:peinados|accesorios|fondos)\/[a-z0-9-]+\.webp$/.test(ruta)){
     const foto=document.createElement('img');foto.src=ruta;foto.alt='Referencia de '+opcion.name;foto.loading='lazy';foto.decoding='async';foto.width=64;foto.height=64;caja.append(foto);
   }else{caja.innerHTML=icon(tipo==='hair'?'comb':'sparkle');caja.setAttribute('aria-hidden','true');}
   return caja;
@@ -6159,6 +6159,9 @@ function buildSection(cat, idx, estado){
     // Details / Extras panel
     let activeDetailIds = new Set(JSON.parse(localStorage.getItem(KEY_DETAILS)||'[]'));
     const detailsPanel = document.createElement('div'); detailsPanel.className='details-panel';
+    function detalleActivo(id,ids=opcionesDestino().details){
+      return id==='bg-original' ? !DETAILS.some(d=>d.group==='Fondo'&&ids.has(d.id)) : ids.has(id);
+    }
 
     function updateDetailsBadge(){
       const badge = sec.querySelector('.details-active-badge');
@@ -6177,22 +6180,28 @@ function buildSection(cat, idx, estado){
       _detailGroups.forEach(grp=>{
         const lbl=document.createElement('div'); lbl.className='detail-group-label'; lbl.textContent=grp;
         detailsPanel.appendChild(lbl);
-        const row=document.createElement('div'); row.className=DETAILS.some(d=>d.group===grp&&d.accessorySlot)?'styling-list':'detail-chips';
-        DETAILS.filter(d=>d.group===grp).forEach(d=>{
+        const row=document.createElement('div'); row.className=(grp==='Fondo'||DETAILS.some(d=>d.group===grp&&d.accessorySlot))?'styling-list':'detail-chips';
+        const opciones=DETAILS.filter(d=>d.group===grp);
+        // Original retira sólo el fondo elegido. No es otro ajuste guardado
+        // ni borra joyas, maquillaje o excepciones personales del grupo.
+        if(grp==='Fondo')opciones.unshift({id:'bg-original',name:'Original',desc:'Conservar el escenario original',group:'Fondo',remove:true});
+        opciones.forEach(d=>{
           const chip=document.createElement('div');
-          chip.className='detail-chip'+(d.accessorySlot?' styling-option':'')+(opcionesDestino().details.has(d.id)?' active':'');
+          chip.className='detail-chip'+((d.accessorySlot||d.group==='Fondo')?' styling-option':'')+(detalleActivo(d.id)?' active':'');
           chip.dataset.id=d.id;
-          if(d.accessorySlot){
+          if(d.accessorySlot||d.group==='Fondo'){
             const texto=document.createElement('span');texto.className='styling-copy';
             texto.innerHTML='<span class="outfit-card-name">'+_esc(d.name)+'</span><span class="outfit-card-desc">'+_esc(d.desc)+'</span>';
             if(!d.remove&&!d.reference){const estado=document.createElement('span');estado.className='styling-pending';estado.textContent='Referencia pendiente';texto.append(estado);}
-            chip.append(referenciaEstilismo(d,'accessory'),texto);
+            chip.append(referenciaEstilismo(d,d.accessorySlot?'accessory':'background'),texto);
           }else chip.textContent=d.name;
           makeActivatable(chip, d.name);
-          chip.setAttribute('aria-pressed', String(opcionesDestino().details.has(d.id)));
+          chip.setAttribute('aria-pressed', String(detalleActivo(d.id)));
           chip.addEventListener('click',()=>{
             const elegidos=(destinoAjuste==='all'||!esExtraPersonal(d.id))?new Set(activeDetailIds):new Set(opcionesDestino().details);
-            if(elegidos.has(d.id)) elegidos.delete(d.id);
+            if(d.id==='bg-original'){
+              for(const otro of DETAILS)if(otro.group==='Fondo')elegidos.delete(otro.id);
+            }else if(elegidos.has(d.id)) elegidos.delete(d.id);
             else {
               // Los que comparten `excl` se pisan entre sí: pedir dos fondos o
               // dos luces a la vez son instrucciones contradictorias y el
@@ -6206,19 +6215,19 @@ function buildSection(cat, idx, estado){
             }
             if(destinoAjuste==='all'||!esExtraPersonal(d.id)){
               activeDetailIds=elegidos;
-              if(destinoAjuste==='all'&&modoActual!=='solo')ajustesPersonas[modoActual].forEach(p=>delete p.details);
+              if(destinoAjuste==='all'&&modoActual!=='solo'&&esExtraPersonal(d.id))ajustesPersonas[modoActual].forEach(p=>delete p.details);
             }else ajustesPersonas[modoActual][Number(destinoAjuste)].details=[...elegidos].filter(esExtraPersonal);
             guardarPersonas();
             // Repintar todo el panel: al desmarcar por exclusividad cambia el
             // estado de chips que no son el que se tocó.
             detailsPanel.querySelectorAll('.detail-chip').forEach(c=>{
-              const on=opcionesDestino().details.has(c.dataset.id);
+              const on=detalleActivo(c.dataset.id);
               c.classList.toggle('active', on);
               c.setAttribute('aria-pressed', String(on));
             });
             localStorage.setItem(KEY_DETAILS, JSON.stringify([...activeDetailIds]));
             updateDetailsBadge(); pintarValores(); pintarPreview();
-            showToast((opcionesDestino().details.has(d.id)?'Sumado: ':'Quitado: ')+d.name,'ct','sparkle');
+            showToast(d.id==='bg-original'?'Fondo original':(opcionesDestino().details.has(d.id)?'Sumado: ':'Quitado: ')+d.name,'ct','sparkle');
           });
           row.appendChild(chip);
         });
@@ -6304,7 +6313,7 @@ function buildSection(cat, idx, estado){
       if(!listo)return;
       pintarDestino();const op=opcionesDestino();
       for(const [panel,selector,id] of [[outfitGrid,'.outfit-card',op.outfit],[hairGrid,'.outfit-card',op.hair]])panel.querySelectorAll(selector).forEach(c=>{const on=c.dataset.id===id;c.classList.toggle('selected',on);c.setAttribute('aria-pressed',String(on));});
-      detailsPanel.querySelectorAll('.detail-chip').forEach(c=>{const on=op.details.has(c.dataset.id);c.classList.toggle('active',on);c.setAttribute('aria-pressed',String(on));});
+      detailsPanel.querySelectorAll('.detail-chip').forEach(c=>{const on=detalleActivo(c.dataset.id,op.details);c.classList.toggle('active',on);c.setAttribute('aria-pressed',String(on));});
       pintarValores();
     }
     destinoSelect.addEventListener('change',()=>{destinoAjuste=destinoSelect.value;refrescarDestino();pintarPreview();});
