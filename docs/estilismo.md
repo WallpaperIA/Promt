@@ -10,6 +10,12 @@ se pueden elegir por separado en Solo, Dúo y Trío.
 Las tarjetas muestran la referencia junto al nombre cuando `reference`
 contiene una ruta revisada de `assets/peinados/<id>.webp` o
 `assets/accesorios/<id>.webp` o `assets/fondos/<id>.webp`. Un valor `null` muestra «Referencia pendiente».
+Las nuevas rutas de peinados y accesorios están en `assets/estilismo.js`,
+separadas de las instrucciones del catálogo. `aplicarReferencias()` asigna
+sólo los tres campos de imagen a las listas públicas en memoria, incluidas
+las listas de respaldo. El build ejecuta esa misma asignación para copiar
+los archivos necesarios. No hace falta reescribir ni duplicar el catálogo.
+La tanda actual tiene 27 referencias de peinados, lentes rectangulares y los 22 fondos generados en Gemini y aprobados tras revisión. Se apartaron dos semirrecogidos que no reproducían su flequillo o mechones: deben repetirse. Las otras 19 referencias de accesorios siguen pendientes por cuota.
 El build copia únicamente referencias declaradas y falla ante rutas
 inválidas o archivos ausentes. Las referencias se generan en Gemini y se
 revisan antes de asignar la ruta. Sólo las referencias con origen Gemini,

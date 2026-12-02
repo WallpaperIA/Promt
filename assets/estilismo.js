@@ -2,6 +2,45 @@
 // guardan ni se modifican aquí: el resultado se calcula al copiar.
 (function () {
   'use strict';
+  // Sólo metadatos de fotos aprobadas: se mantienen fuera del catálogo y
+  // de las instrucciones. Los textos originales nunca se duplican aquí.
+  const REFERENCIAS = Object.freeze({
+    "coleta-alta": "assets/peinados/coleta-alta.webp",
+    "mono-suelto": "assets/peinados/mono-suelto.webp",
+    "trenza": "assets/peinados/trenza.webp",
+    "mojado": "assets/peinados/mojado.webp",
+    "ondas-playa": "assets/peinados/ondas-playa.webp",
+    "liso-raya": "assets/peinados/liso-raya.webp",
+    "dos-monos": "assets/peinados/dos-monos.webp",
+    "bob": "assets/peinados/bob.webp",
+    "pixie": "assets/peinados/pixie.webp",
+    "coleta-baja": "assets/peinados/coleta-baja.webp",
+    "trenzas-boxeador": "assets/peinados/trenzas-boxeador.webp",
+    "trenza-corona": "assets/peinados/trenza-corona.webp",
+    "ondas-retro": "assets/peinados/ondas-retro.webp",
+    "rulos-naturales": "assets/peinados/rulos-naturales.webp",
+    "mono-bajo": "assets/peinados/mono-bajo.webp",
+    "flequillo-recto": "assets/peinados/flequillo-recto.webp",
+    "shag": "assets/peinados/shag.webp",
+    "coleta-burbuja": "assets/peinados/coleta-burbuja.webp",
+    "coleta-trenzada": "assets/peinados/coleta-trenzada.webp",
+    "dos-coletas-bajas": "assets/peinados/dos-coletas-bajas.webp",
+    "trenza-espiga": "assets/peinados/trenza-espiga.webp",
+    "trenza-francesa": "assets/peinados/trenza-francesa.webp",
+    "mono-bailarina": "assets/peinados/mono-bailarina.webp",
+    "recogido-frances": "assets/peinados/recogido-frances.webp",
+    "bob-ondulado": "assets/peinados/bob-ondulado.webp",
+    "lob-ondas": "assets/peinados/lob-ondas.webp",
+    "afro-natural": "assets/peinados/afro-natural.webp",
+    "acc-eyewear-rectangular": "assets/accesorios/acc-eyewear-rectangular.webp"
+  });
+  function aplicarReferencias(listas) {
+    for (const opcion of [...(listas?.HAIRSTYLES || []), ...(listas?.DETAILS || [])]) {
+      const referencia = REFERENCIAS[opcion.id];
+      if (referencia) Object.assign(opcion, {reference:referencia, referenceSource:'Gemini', referenceReviewed:true});
+    }
+    return listas;
+  }
   const CABECERA = /(^|[\r\n]+|[.!?][ \t]+)[ \t]*(?:\*\*)?(Pose|Expression|Outfit|Wardrobe|Clothing|Accessories|Accesorios|Hair|Peinado|Skin|Lighting|Background|Camera|Framing|Micro[- ]details|Avoid completely|Negative prompt|Art direction|Environment|Resolution|Format|Vestuario|Ropa|Prenda|Expresi[oó]n|Piel|Iluminaci[oó]n|Fondo|C[aá]mara|Encuadre|Microdetalles|Evitar|Resoluci[oó]n|Formato)(?:[ \t]+[123])?[ \t]*(?:\*\*)?[ \t]*[:：][ \t]*(?:\*\*)?[ \t]*/gi;
   const COLORES = /\b(?:jet[- ]black|blue[- ]black|dark[- ]brown|light[- ]brown|chestnut[- ]brown|golden[- ]blonde|platinum[- ]blonde|ash[- ]blonde|strawberry[- ]blonde|copper[- ]red|silver[- ]gray|salt[- ]and[- ]pepper|black|brown|brunette|blond(?:e)?|auburn|chestnut|copper|red|ginger|gray|grey|silver|white|pink|purple|blue|green|rubio|rubia|castaño|castaña|negro|negra|pelirrojo|pelirroja|gris|canoso|canosa)\b/gi;
   function bloques(texto) {
@@ -120,5 +159,9 @@
     const dedicados=partes.filter(b=>/^(Accessories|Accesorios)$/i.test(b.tipo));
     return {bloqueAccesorios:dedicados.length>0,tiposSeparados:dedicados.length>0&&dedicados.every(b=>/^\s*(?:Eyewear|Earrings|Necklace|Bracelet|Rings|Hair accessory|Headwear)\s*:/i.test(texto.slice(b.contenido,b.fin))), hallazgos};
   }
-  globalThis.WpEstilismo = Object.freeze({bloques,colores,cambiarPeinados,cambiarAccesorios,cambiarFondo,resolverAccesorios,esAccesorio,esFondo,revisar});
+  // Las dos fuentes públicas pueden estar en memoria: la actual y su respaldo.
+  // Se asignan sólo rutas de imagen; no se cambian instrucciones ni preferencias.
+  aplicarReferencias(globalThis.WP_MODIFICADORES);
+  aplicarReferencias({HAIRSTYLES:typeof HAIRSTYLES==='undefined'?[]:HAIRSTYLES,DETAILS:typeof DETAILS==='undefined'?[]:DETAILS});
+  globalThis.WpEstilismo = Object.freeze({bloques,colores,cambiarPeinados,cambiarAccesorios,cambiarFondo,resolverAccesorios,esAccesorio,esFondo,revisar,aplicarReferencias});
 })();

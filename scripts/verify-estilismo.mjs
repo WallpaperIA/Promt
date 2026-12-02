@@ -7,6 +7,17 @@ const leer=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const ctx=vm.createContext({});
 vm.runInContext(leer('data/modificadores.js')+'\n'+leer('assets/estilismo.js'),ctx);
 const motor=ctx.WpEstilismo;
+// Las fotos pueden cambiar sin reescribir instrucciones ni el catálogo.
+const metadata={HAIRSTYLES:[{id:'coleta-alta',instruction:'KEEP_HAIR_INSTRUCTION',reference:null},{id:'semi-recogido',instruction:'KEEP_BANGS',reference:null}],DETAILS:[]};
+motor.aplicarReferencias(metadata);
+assert.equal(metadata.HAIRSTYLES[0].instruction,'KEEP_HAIR_INSTRUCTION');
+assert.equal(metadata.HAIRSTYLES[0].reference,'assets/peinados/coleta-alta.webp');
+assert.equal(metadata.HAIRSTYLES[1].reference,null,'Una referencia descartada sigue pendiente');
+const asignada=JSON.stringify(metadata);motor.aplicarReferencias(metadata);
+assert.equal(JSON.stringify(metadata),asignada,'Asignación idempotente');
+const respaldo=vm.createContext({});
+vm.runInContext(leer('data/catalog.js')+'\n'+leer('assets/estilismo.js'),respaldo);
+assert.equal(vm.runInContext("HAIRSTYLES.find(h=>h.id==='coleta-alta').reference",respaldo),'assets/peinados/coleta-alta.webp','El catálogo de respaldo recibe las mismas fotos');
 const peinado=ctx.HAIRSTYLES.find(h=>h.id==='bob-ondulado');
 const gafas=ctx.DETAILS.find(d=>d.id==='acc-eyewear-round');
 const sinGafas=ctx.DETAILS.find(d=>d.id==='acc-eyewear-none');
@@ -71,7 +82,7 @@ assert.ok(html.includes("chip.append(referenciaEstilismo(d,d.accessorySlot?'acce
 assert.ok(html.indexOf('assets/estilismo.js')<html.indexOf('assets/texto-escena.js'));
 assert.ok(leer('scripts/build-site.mjs').includes("'assets/estilismo.js'"));
 assert.ok(!/fetch\(|localStorage|document\./.test(leer('assets/estilismo.js')),'El motor no guarda ni envía los cuerpos');
-console.log('OK peinados, accesorios por tipo/persona, originales exactos, revisión de acciones mixtas y 49 referencias pendientes');
+console.log('OK peinados, accesorios por tipo/persona, originales exactos y acciones mixtas; '+referencias.filter(o=>o.reference).length+' referencias disponibles y '+referencias.filter(o=>!o.reference).length+' pendientes');
 
 // Fondos: la selección sustituye sólo los bloques ambientales y conserva
 // los datos necesarios para que la postura siga apoyada en el lugar nuevo.

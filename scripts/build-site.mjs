@@ -69,8 +69,12 @@ export async function construirSitio(destino) {
   await mkdir(path.join(salida, 'assets'), { recursive: true });
   await mkdir(path.join(salida, 'data'), { recursive: true });
   const modificadores = await readFile(path.join(ROOT, 'data/modificadores.js'), 'utf8');
-  const prendas = vm.runInNewContext(modificadores + '\nOUTFITS', {}, { timeout: 1000 });
-  const estilismo = vm.runInNewContext(modificadores + '\n[...HAIRSTYLES,...DETAILS]', {}, { timeout: 1000 });
+  // El archivo de estilismo asigna las fotos sin duplicar el catálogo ni sus
+  // instrucciones. El build usa la misma asignación que el navegador.
+  const contexto = vm.createContext({});
+  vm.runInContext(modificadores + '\n' + await readFile(path.join(ROOT,'assets/estilismo.js'),'utf8'), contexto, { timeout: 1000 });
+  const prendas = contexto.OUTFITS;
+  const estilismo = [...contexto.HAIRSTYLES,...contexto.DETAILS];
   const referencias = estilismo.filter(opcion=>opcion.reference).map(opcion=>{
     if(opcion.referenceSource!=='Gemini'||opcion.referenceReviewed!==true)throw new Error('Referencia sin generación y revisión declaradas: '+opcion.id);
     if(!/^assets\/(?:peinados|accesorios|fondos)\/[a-z0-9-]+\.webp$/.test(opcion.reference))throw new Error('Referencia de estilismo inválida: '+opcion.id);
