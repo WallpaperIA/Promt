@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
-const LISTAS=['STYLES','OUTFITS'];
+const LISTAS=['STYLES','OUTFITS','HAIRSTYLES','DETAILS'];
 function cargar(codigo,expresion){
   const contexto=vm.createContext({});
   vm.runInContext(codigo+';globalThis.resultado='+expresion,contexto);
@@ -15,7 +15,7 @@ function cargar(codigo,expresion){
 export function sincronizarModificadores(catalogo,fuente){
   const metadata=c=>cargar(c,'({CATEGORIES,CATALOG_BUILT_AT})');
   const antes=metadata(catalogo);
-  const listas=cargar(fuente,'({STYLES,OUTFITS})');
+  const listas=cargar(fuente,'({STYLES,OUTFITS,HAIRSTYLES,DETAILS})');
   let resultado=catalogo;
   for(const nombre of LISTAS){
     const patron=new RegExp('^const '+nombre+' = [^\\n]+;','m');
@@ -32,5 +32,5 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   const antes=fs.readFileSync(catalogo,'utf8');
   const despues=sincronizarModificadores(antes,fuente);
   if(despues!==antes)fs.writeFileSync(catalogo,despues);
-  console.log('Estilos y prendas públicos sincronizados; escenas y sello intactos.');
+  console.log('Estilos, prendas, peinados y detalles públicos sincronizados; escenas y sello intactos.');
 }
