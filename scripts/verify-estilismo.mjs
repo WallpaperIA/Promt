@@ -59,6 +59,30 @@ assert.ok(accesoriosGrupo.includes('Person 2: '+aretes.prompt));
 assert.ok(accesoriosGrupo.includes('Original reference only for Person 1 and Person 3: ORIGINAL_SILVER_EARRINGS.'));
 assert.ok(accesoriosGrupo.includes('ORIGINAL_GOLD_NECKLACE'));
 
+// Una descripción de la primera persona no debe reaparecer como Original
+// de la segunda cuando se cambia sólo el peinado o accesorio de la primera.
+const bangle=ctx.DETAILS.find(d=>d.id==='acc-bracelet-none');
+const individuales=base.replace('Eyewear: ORIGINAL_RED_RECTANGULAR_GLASSES.','Eyewear:\nPerson 1: FIRST_GLASSES.\nPerson 2: SECOND_GLASSES.')
+  .replace('Necklace: ORIGINAL_GOLD_NECKLACE.','Necklace:\nPerson 1: FIRST_NECKLACE.\nPerson 2: None.')
+  .replace('Hair: Long dark brown hair in a low bun.','Hair:\nPerson 1: Long dark brown hair in a low bun. FIRST_HAIR.\nPerson 2: Short silver hair. SECOND_HAIR.')
+  .replace('Accessories:\n','Accessories:\nBracelet:\nPerson 1: FIRST_BANGLE.\nPerson 2: None.\n');
+const pareja=[{nombre:'Person 1 (named "Iris")',peinado,detalles:[sinGafas,bangle]}, {nombre:'Person 2 (named "Luna")',peinado:null,detalles:[]}];
+assert.equal(motor.cambiarAccesorios(individuales,pareja.map(p=>({...p,detalles:[]}))),individuales);
+const accesoriosPorPersona=motor.cambiarAccesorios(individuales,pareja);
+assert.ok(!accesoriosPorPersona.includes('FIRST_GLASSES')&&!accesoriosPorPersona.includes('FIRST_BANGLE'));
+assert.ok(accesoriosPorPersona.includes('Person 2 (named "Luna"): SECOND_GLASSES.'));
+assert.ok(accesoriosPorPersona.includes('Person 2 (named "Luna"): None.'));
+assert.ok(accesoriosPorPersona.includes('FIRST_NECKLACE'),'Los tipos sin selección se conservan');
+const peloPorPersona=motor.cambiarPeinados(individuales,pareja);
+assert.ok(!peloPorPersona.includes('FIRST_HAIR')&&peloPorPersona.includes('SECOND_HAIR'));
+assert.ok(peloPorPersona.includes('Hair color: dark brown.')&&!peloPorPersona.includes('Hair color: dark brown / silver.'));
+const incompleta=individuales.replace('Person 2: SECOND_GLASSES.','');
+assert.ok(motor.cambiarAccesorios(incompleta,pareja).includes('FIRST_GLASSES'),'Una lista incompleta se conserva para revisión, sin borrar referencias a ciegas');
+for(const fila of ['Person 4: EXTRA_PERSON.','Person 0: INVALID_PERSON.','Person 1: DUPLICATE_PERSON.']){
+  const invalida=individuales.replace('Person 2: SECOND_GLASSES.','Person 2: SECOND_GLASSES.\n'+fila);
+  assert.ok(motor.cambiarAccesorios(invalida,pareja).includes('FIRST_GLASSES'),'Los índices inválidos o repetidos no se interpretan como una lista completa');
+}
+
 const mixta=base.replace('KEEP_HANDS_AND_POSE','Her hand holds the sunglasses beside her shoulder.').replace('KEEP_COTTON_SHIRT_AND_METAL_FASTENERS','A cotton shirt with a metal ring fastener and a necklace.');
 const revision=motor.revisar(mixta);
 assert.ok(revision.tiposSeparados);

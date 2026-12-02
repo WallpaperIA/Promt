@@ -56,6 +56,16 @@ prioritaria: es una compatibilidad provisional, no una certificación de que
 se retiraron todas las referencias antiguas. `WpEstilismo.revisar()` señala
 bloques que requieren revisión y no modifica el texto.
 
+Cuando una referencia corresponde sólo a una persona, Hair o el tipo de
+accesorio puede contener filas `Person 1:`, `Person 2:` y `Person 3:` según
+el orden de los nombres de la escena. Deben estar todas las filas, también
+con `None.` cuando corresponda. Al cambiar a una persona, el motor conserva
+únicamente las filas originales de las demás: no vuelve a introducir el
+peinado o accesorio retirado dentro de una referencia colectiva. Para listas
+incompletas o repetidas mantiene la compatibilidad provisional; no interpreta
+un dato ausente como una ausencia confirmada. Las descripciones compartidas
+por todo el grupo conservan el formato anterior.
+
 Los cuerpos privados y los respaldos no se incluyen en este repositorio.
 No se modifican prendas, fotos anteriores, ilustraciones protegidas ni el
 recorrido de copia como parte de esta ampliación.

@@ -63,15 +63,32 @@
     }
     return {texto: resultado, encontrados};
   }
+  // Una ficha puede describir un accesorio sólo en una de las personas.
+  // Exigir todas las filas evita atribuir esa descripción al resto del grupo.
+  function referenciasPorPersona(texto, cantidad) {
+    const marcas = [...texto.matchAll(/(^|\n)[ \t]*Person[ \t]+([0-9]+)[ \t]*:[ \t]*/gi)];
+    if (!marcas.length || texto.slice(0,marcas[0].index).trim()) return null;
+    const referencias = new Map();
+    for (let i=0;i<marcas.length;i++) {
+      const indice = Number(marcas[i][2])-1;
+      const contenido = texto.slice(marcas[i].index+marcas[i][0].length,marcas[i+1]?.index??texto.length).trim();
+      if (indice<0 || indice>=cantidad || referencias.has(indice) || !contenido) return null;
+      referencias.set(indice,contenido);
+    }
+    return referencias.size===cantidad ? referencias : null;
+  }
   function cambiarPeinados(texto, personas) {
     const seleccionadas = personas.filter(p => p.peinado?.instruction);
     if (!seleccionadas.length) return texto;
     const originales = personas.filter(p => !p.peinado?.instruction);
     const descripcion = anterior => {
       const partes = [];
-      if (originales.length) partes.push('Original hairstyle reference, only for ' + originales.map(p => p.nombre).join(' and ') + ': ' + anterior);
+      const individuales = referenciasPorPersona(anterior,personas.length);
+      if (individuales) {
+        for (let i=0;i<personas.length;i++) if (!personas[i].peinado?.instruction) partes.push(personas[i].nombre+': '+individuales.get(i));
+      } else if (originales.length) partes.push('Original hairstyle reference, only for ' + originales.map(p => p.nombre).join(' and ') + ': ' + anterior);
       for (const p of seleccionadas) {
-        const color = colores(p.color || (personas.length === 1 ? anterior : ''));
+        const color = colores(p.color || individuales?.get(personas.indexOf(p)) || (personas.length === 1 ? anterior : ''));
         partes.push(p.nombre + ': ' + p.peinado.instruction + (color.length ? ' Hair color: ' + color.join(' / ') + '.' : ' Preserve this person\'s supplied hair color.'));
       }
       partes.push('Change only the hairstyle. Keep the face, expression, gaze, body pose, hand positions, setting and crop.');
@@ -133,6 +150,11 @@
       function tipo(slot,original){
         const cambiadas=seleccionadas.filter(p=>p.detalles.some(d=>d.accessorySlot===slot));
         if(!cambiadas.length)return original;
+        const individuales=referenciasPorPersona(original,personas.length);
+        if(individuales)return personas.map((p,i)=>{
+          const elegida=cambiadas.find(c=>c.nombre===p.nombre)?.detalles.find(d=>d.accessorySlot===slot);
+          return p.nombre+': '+(elegida?elegida.prompt:individuales.get(i));
+        }).join('\n');
         const partes=[],sinCambio=personas.filter(p=>!cambiadas.some(c=>c.nombre===p.nombre));
         if(sinCambio.length)partes.push('Original reference only for '+sinCambio.map(p=>p.nombre).join(' and ')+': '+original);
         for(const p of cambiadas)partes.push(p.nombre+': '+p.detalles.find(d=>d.accessorySlot===slot).prompt);
