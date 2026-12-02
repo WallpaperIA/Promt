@@ -58,7 +58,9 @@
     let resultado = texto, encontrados = 0;
     for (const b of bloques(texto).filter(b => tipos.test(b.tipo)).reverse()) {
       const original = texto.slice(b.contenido,b.fin), cola = original.match(/\s*$/)[0];
-      resultado = resultado.slice(0,b.contenido) + contenido(original.trim()) + cola + resultado.slice(b.fin);
+      // Las fichas por persona empiezan en la línea siguiente al encabezado.
+      const entrada = original.trim() ? original.match(/^\s*/)[0] : '';
+      resultado = resultado.slice(0,b.contenido) + entrada + contenido(original.trim()) + cola + resultado.slice(b.fin);
       encontrados++;
     }
     return {texto: resultado, encontrados};

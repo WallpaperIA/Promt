@@ -69,11 +69,13 @@ const individuales=base.replace('Eyewear: ORIGINAL_RED_RECTANGULAR_GLASSES.','Ey
 const pareja=[{nombre:'Person 1 (named "Iris")',peinado,detalles:[sinGafas,bangle]}, {nombre:'Person 2 (named "Luna")',peinado:null,detalles:[]}];
 assert.equal(motor.cambiarAccesorios(individuales,pareja.map(p=>({...p,detalles:[]}))),individuales);
 const accesoriosPorPersona=motor.cambiarAccesorios(individuales,pareja);
+assert.ok(accesoriosPorPersona.includes('\nAccessories:\nBracelet:'),'El primer tipo mantiene su línea después del encabezado');
 assert.ok(!accesoriosPorPersona.includes('FIRST_GLASSES')&&!accesoriosPorPersona.includes('FIRST_BANGLE'));
 assert.ok(accesoriosPorPersona.includes('Person 2 (named "Luna"): SECOND_GLASSES.'));
 assert.ok(accesoriosPorPersona.includes('Person 2 (named "Luna"): None.'));
 assert.ok(accesoriosPorPersona.includes('FIRST_NECKLACE'),'Los tipos sin selección se conservan');
 const peloPorPersona=motor.cambiarPeinados(individuales,pareja);
+assert.ok(peloPorPersona.includes('\nHair:\n'),'Las referencias por persona mantienen el salto tras Hair');
 assert.ok(!peloPorPersona.includes('FIRST_HAIR')&&peloPorPersona.includes('SECOND_HAIR'));
 assert.ok(peloPorPersona.includes('Hair color: dark brown.')&&!peloPorPersona.includes('Hair color: dark brown / silver.'));
 const incompleta=individuales.replace('Person 2: SECOND_GLASSES.','');
