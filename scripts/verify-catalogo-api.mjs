@@ -41,6 +41,10 @@ function crearBase() {
       ],
       categories: [], prompt_bodies: [], deleted_categories: [{ id: 'retirada' }],
       category_examples: [{ cat_id: 'publica-0', ruta: 'publica-0/1.webp' }, { cat_id: 'publica-0', ruta: 'publica-0/2.webp' }],
+      outfits: [
+        { id: 'prenda-visible', tier: 'premium', name: 'Visible', description: 'D', family: 'vestido', fabrics: ['lino'], instruction: 'NOTA-VISIBLE', hidden: false, created_at: '2026-12-01T00:00:00Z' },
+        { id: 'prenda-oculta', tier: 'free', name: 'Oculta', description: 'D', family: 'top', fabrics: ['lino'], instruction: 'NOTA-OCULTA', hidden: true, created_at: '2026-12-02T00:00:00Z' },
+      ],
     },
     from(tabla) {
       const filtros = [], ordenes = [];
@@ -61,6 +65,7 @@ function crearBase() {
             const embebidas = campos.includes('prompt_bodies(');
             if (db.fallar === tabla || (embebidas && db.fallar === 'prompt_bodies')) return { data: null, error: { message: 'fallo-sintetico' } };
             if (embebidas && db.sinRelacion) return { data: null, error: { code: 'PGRST200', message: 'Could not find a relationship' } };
+            if (tabla === 'outfits' && db.sinTablaPrendas) return { data: null, error: { code: 'PGRST205', message: 'Could not find the table' } };
             let filas = db.tablas[tabla].filter(r => filtros.every(f => f(r)));
             for (const [c, o] of [...ordenes].reverse()) {
               filas.sort((a, b) => (a[c] < b[c] ? -1 : a[c] > b[c] ? 1 : 0) * (o.ascending ? 1 : -1));
@@ -193,17 +198,17 @@ await probar('desde filtra por fecha de cambio', async () => {
 });
 
 await probar('las consultas independientes no esperan en fila', async () => {
-  // Con sesión: cuenta, categorías, lápidas y ejemplos en el primer turno.
+  // Con sesión: cuenta, categorías, lápidas, ejemplos y prendas en el primer turno.
   const orden = [];
   const original = db.from.bind(db);
   db.from = tabla => { orden.push(tabla); return original(tabla); };
   await pedir(handler, 'admin');
   db.from = original;
-  const primeras = orden.slice(0, 4).sort();
-  assert.deepEqual(primeras, ['categories', 'category_examples', 'deleted_categories', 'sessions']);
+  const primeras = orden.slice(0, 5).sort();
+  assert.deepEqual(primeras, ['categories', 'category_examples', 'deleted_categories', 'outfits', 'sessions']);
 });
 
-for (const tabla of ['categories', 'deleted_categories', 'category_examples', 'prompt_bodies']) {
+for (const tabla of ['categories', 'deleted_categories', 'category_examples', 'prompt_bodies', 'outfits']) {
   await probar('un fallo de ' + tabla + ' no queda en ninguna caché', async () => {
     // Una instancia nueva, sin copia anterior que entregar.
     const handler = cargarHandler(db);
@@ -215,6 +220,25 @@ for (const tabla of ['categories', 'deleted_categories', 'category_examples', 'p
     assert.equal(r.cabeceras['vercel-cdn-cache-control'], undefined);
   });
 }
+
+await probar('prendas del panel: sólo las visibles, para todos y completas aunque llegue desde', async () => {
+  for (const [token, query] of [[null, {}], ['full', { desde: '2099-01-01T00:00:00Z' }], ['admin', {}]]) {
+    const r = await pedir(cargarHandler(db), token, query);
+    assert.equal(r.codigo, 200);
+    assert.deepEqual(r.cuerpo.prendas, [{ id: 'prenda-visible', tier: 'premium', name: 'Visible', desc: 'D', family: 'vestido', fabrics: ['lino'], instruction: 'NOTA-VISIBLE' }]);
+  }
+});
+
+await probar('sin la migración de prendas el catálogo sigue sin ellas', async () => {
+  db.sinTablaPrendas = true;
+  const antes = db.errores.length;
+  const r = await pedir(cargarHandler(db), null);
+  db.sinTablaPrendas = false;
+  assert.equal(r.codigo, 200);
+  assert.deepEqual(r.cuerpo.prendas, []);
+  assert.equal(r.cuerpo.categorias.length, 300);
+  assert.ok(db.errores.length > antes, 'Se registra que falta la tabla');
+});
 
 await probar('OPTIONS y métodos no permitidos no se cachean', async () => {
   for (const m of ['OPTIONS', 'POST']) {
@@ -283,13 +307,14 @@ await probar('sin admin la base se lee una sola vez aunque se repita saltando el
       assert.ok(!r.cuerpo.categorias.some(c => c.status !== 'publicada'));
     }
   } finally { c.restaurar(); }
-  assert.equal(c.catalogo(), 3, 'Se leyeron ' + c.catalogo() + ' tablas del catálogo en 40 pedidos');
+  // Cuatro tablas por lectura: categorías, lápidas, ejemplos y prendas.
+  assert.equal(c.catalogo(), 4, 'Se leyeron ' + c.catalogo() + ' tablas del catálogo en 40 pedidos');
 });
 
 await probar('los pedidos simultáneos comparten una sola lectura', async () => {
   const b = crearBase(), h = cargarHandler(b), c = contarTablas(b);
   try { await Promise.all(Array.from({ length: 20 }, () => pedir(h, null, { cuenta: '1' }))); } finally { c.restaurar(); }
-  assert.equal(c.catalogo(), 3);
+  assert.equal(c.catalogo(), 4);
 });
 
 await probar('desde se filtra en la copia: mismo resultado que en la base', async () => {
@@ -312,7 +337,7 @@ await probar('el admin lee siempre de la base y ve sus borradores enseguida', as
     assert.ok(r.cuerpo.categorias.some(c => c.id === 'nuevo-borrador'));
     await pedir(h, 'admin', { cuenta: '1' });
   } finally { c.restaurar(); }
-  assert.equal(c.catalogo(), 9, 'Una lectura pública y dos del admin');
+  assert.equal(c.catalogo(), 12, 'Una lectura pública y dos del admin');
 });
 
 await probar('la copia vence a los 30 s y trae lo publicado después', async () => {
@@ -326,7 +351,7 @@ await probar('la copia vence a los 30 s y trae lo publicado después', async () 
     ahora += 2 * 1000;
     assert.ok((await pedir(h, null, { cuenta: '1' })).cuerpo.categorias.some(c => c.id === 'recien-publicada'));
   } finally { c.restaurar(); }
-  assert.equal(c.catalogo(), 6);
+  assert.equal(c.catalogo(), 8);
 });
 
 await probar('si Supabase falla, se entrega la última copia buena hasta 10 minutos', async () => {

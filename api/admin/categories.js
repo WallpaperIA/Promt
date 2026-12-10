@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { applyCors } from '../_cors.js';
 import { exigirAdmin } from '../_admin.js';
 import { validarCategoria, TIERS } from '../_validar.js';
+import { manejarPrendas } from '../_prendas-admin.js';
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
 
@@ -18,6 +19,7 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SER
  *   DELETE ?id=xxx              borra (sólo si no está publicada)
  *   DELETE ?id=xxx&definitivo=1 borra para siempre, esté publicada o no,
  *                               y deja el id en deleted_categories
+ *   ?prendas=1                  las prendas del panel (api/_prendas-admin.js)
  *
  * Todo exige is_admin. El cliente nunca declara su permiso: manda un token
  * de sesión y el permiso se lee de la base.
@@ -58,6 +60,9 @@ export default async function handler(req, res) {
 
   const admin = await exigirAdmin(supabase, req, res);
   if (!admin) return;
+  // Las prendas van por acá y no por una ruta propia: Vercel Hobby admite
+  // 12 funciones y ya hay 11. El permiso de admin ya se comprobó arriba.
+  if (req.query.prendas === '1') return manejarPrendas(supabase, req, res);
 
   try {
     // ── Listar / leer una ──────────────────────────────────────
