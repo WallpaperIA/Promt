@@ -36,6 +36,7 @@ function pagina({ocultas=[]}={}){
     getSortedCategories:()=>ctx.CATEGORIES.filter(c=>!ocultas.includes(c.id)),getTrash:()=>ocultas,getStats:()=>({}),getFavs:()=>['escena-5'],
     buildSection:(cat)=>{ctx.creadas++;return new Fila(cat);},clearDetail:()=>{ctx.limpiezas++;},
     applyFilters:()=>{ctx.filtros++;},updateStats:()=>{ctx.stats++;},cargarDestacadas:()=>{},mostrarAdministracion:()=>{},_savePromptCache:()=>{},
+    sumarPrendasDelPanel:()=>false,
     pedirCatalogo:op=>{ctx.pedidos.push(op);return respuesta(op);},showToast:mensaje=>ctx.toasts.push(mensaje),
     avisos:0,creadas:0,limpiezas:0,filtros:0,stats:0,pedidos:[],toasts:[]};
   vm.createContext(ctx);vm.runInContext(fusion+actualizar,ctx);

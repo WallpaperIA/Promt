@@ -25,6 +25,30 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SER
 
 const CAMPOS = 'id, tier, sort_order, ready, status, name, sub, updated_at';
 const PAGINA = 1000;
+const CAMPOS_PRENDA = 'id, tier, name, description, family, fabrics, instruction';
+// Sin la migración de prendas la tabla no existe: el catálogo sigue sin
+// ellas en vez de fallar entero (se puede desplegar antes de aplicarla).
+const SIN_TABLA_PRENDAS = ['42P01', 'PGRST205'];
+
+/**
+ * Las prendas creadas desde el panel que están visibles. La página las suma
+ * a las de data/modificadores.js con el mismo candado por plan: su nota es
+ * tan pública como la de esas, que ya viajan en modificadores.js. Van
+ * siempre completas, sin `desde`: no están en ningún archivo estático.
+ */
+async function leerPrendas() {
+  const { data, error } = await supabase.from('outfits').select(CAMPOS_PRENDA)
+    .eq('hidden', false).order('created_at', { ascending: true });
+  if (error) {
+    if (!SIN_TABLA_PRENDAS.includes(error.code)) throw new Error(error.message);
+    console.error('GET /api/catalog: sin tabla de prendas,', error.code);
+    return [];
+  }
+  return (data || []).map((r) => ({
+    id: r.id, tier: r.tier, name: r.name, desc: r.description,
+    family: r.family, fabrics: r.fabrics || [], instruction: r.instruction,
+  }));
+}
 
 /**
  * Lee de la base las categorías (con los nombres de sus variantes, nunca los
@@ -46,7 +70,7 @@ async function leerCatalogo({ soloPublicadas, fechaDesde }) {
   // cuerpo. Hasta el 23/10/2026 se pedían después, en tandas de 1000 y en
   // fila: con 332 escenas y 1785 variantes, quien tenía sesión esperaba
   // 1,1 a 1,5 s, y la página armaba la lista dos veces.
-  const [cats, lapidasR, conEjR] = await Promise.all([
+  const [cats, lapidasR, conEjR, prendas] = await Promise.all([
     consultaCategorias(CAMPOS + ', prompt_bodies(variant)'),
     // Los ids que el admin eliminó para siempre. Van para todos, no sólo
     // para el admin: las 199 originales siguen en el data/catalog.js que
@@ -57,6 +81,7 @@ async function leerCatalogo({ soloPublicadas, fechaDesde }) {
     // más: sin esto el navegador tendría que preguntar de a una por las 199
     // para saber si dibujar la galería.
     supabase.from('category_examples').select('cat_id'),
+    leerPrendas(),
   ]);
   if (lapidasR.error) throw new Error(lapidasR.error.message);
   if (conEjR.error) throw new Error(conEjR.error.message);
@@ -117,6 +142,7 @@ async function leerCatalogo({ soloPublicadas, fechaDesde }) {
     })),
     eliminadas: (lapidasR.data || []).map((r) => r.id),
     conEjemplos: [...new Set((conEjR.data || []).map((r) => r.cat_id))],
+    prendas,
   };
 }
 
@@ -218,6 +244,7 @@ export default async function handler(req, res) {
       categorias: datos.categorias.map(({ actualizada, ...c }) => c),
       eliminadas: datos.eliminadas,
       conEjemplos: datos.conEjemplos,
+      prendas: datos.prendas,
       // Las que el plan gratis puede abrir. El navegador las usa sólo para
       // dibujar candados; quien decide es canAccess() en /api/prompt.
       gratis: GRATIS,

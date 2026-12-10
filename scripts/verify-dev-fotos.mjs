@@ -45,8 +45,8 @@ async function arrancar(tier, admin) {
   } catch (error) { child.kill(); throw error; }
 }
 try {
-  for (const carpeta of ['scripts', 'api', 'data', 'build']) mkdirSync(path.join(raiz, carpeta));
-  for (const archivo of ['scripts/dev-server.mjs', 'api/_access.js', 'api/_validar.js']) {
+  for (const carpeta of ['scripts', 'api', 'data', 'build', 'assets']) mkdirSync(path.join(raiz, carpeta));
+  for (const archivo of ['scripts/dev-server.mjs', 'api/_access.js', 'api/_validar.js', 'api/_prendas-fijas.js', 'assets/prendas-datos.js']) {
     copyFileSync(new URL('../' + archivo, import.meta.url), path.join(raiz, archivo));
   }
   writeFileSync(path.join(raiz, 'package.json'), '{"type":"module"}');

@@ -34,7 +34,7 @@ const MAX_EN_LINEA = 1536;
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const archivos = ['terminos.html', 'privacidad.html', 'migrar-ajustes.html', 'assets/favicon.svg',
   'assets/og.png', 'assets/legal.css', 'assets/migrar-ajustes.js', 'assets/ajustes-cuenta.js', 'assets/ajustes-datos.js',
-  'assets/creacion.js', 'assets/creacion-datos.js', 'assets/creacion.css', 'assets/fisico.js', 'assets/fisico-ui.js', 'assets/fisico.css', 'assets/texto-escena.js', 'assets/personajes-en-uso.js', 'assets/visual.css', 'data/catalog.js',
+  'assets/creacion.js', 'assets/creacion-datos.js', 'assets/panel-prendas.js', 'assets/prendas-datos.js', 'assets/creacion.css', 'assets/fisico.js', 'assets/fisico-ui.js', 'assets/fisico.css', 'assets/texto-escena.js', 'assets/personajes-en-uso.js', 'assets/visual.css', 'data/catalog.js',
   'data/modificadores.js', 'data/prendas-filtros.js', 'data/validar.js'];
 
 /**

@@ -44,3 +44,7 @@ const ajustes=fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.
 assert.equal(ajustes.length,1);archivo('supabase/migrations/'+ajustes[0]);
 archivo('supabase/tests/ajustes-cuenta.sql');
 console.log('OK ajustes por cuenta: permisos, RLS, revisiones, diez respaldos y borrado en cascada');
+const prendas=fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('_prendas_panel.sql'));
+assert.equal(prendas.length,1);archivo('supabase/migrations/'+prendas[0]);
+archivo('supabase/tests/prendas-panel.sql');
+console.log('OK prendas del panel: guardado entero o nada, id único, ocultar sin borrar, RLS y permisos sólo para service_role');

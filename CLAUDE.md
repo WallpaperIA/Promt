@@ -576,6 +576,42 @@ y comprueba el plan al copiar (Solo, Dúo/Trío y «Un nombre en todas»); la AP
 también exige Full para guardarla. Bajar de plan conserva la descripción y
 permite quitarla. No se crean ni se publican nuevas escenas con ese texto.
 
+**Prendas desde el panel (10/12/2026).** Pedido del dueño: crear prendas
+desde ⚙ Panel → pestaña **Prendas**, sin editar código. Se guardan en la
+tabla `outfits` de Supabase (migración `20261210180000_prendas_panel.sql`:
+RLS sin políticas, sólo `service_role`, sin DELETE) con
+`guardar_prenda_atomica`, que guarda la prenda entera o nada.
+`/api/catalog` manda las visibles en `prendas` y la página las suma a
+`OUTFITS` antes de «Mi prenda» (`sumarPrendasDelPanel()`): mismo candado por
+plan, filtros de tipo y tela, favoritas, Dúo/Trío y «Un nombre en todas». Su
+nota es tan pública como la de las del archivo. El panel usa
+`/api/admin/categories?prendas=1` después de `exigirAdmin` (no hay ruta
+nueva: Vercel Hobby, 11 de 12).
+- Reglas en `assets/prendas-datos.js`, compartidas por el panel y el
+  servidor: id en inglés con guiones que no repite uno de `OUTFITS`, de las
+  retiradas ni de la base; nombre y descripción en español; tipo y telas de
+  `TIPOS_PRENDA`/`TELAS_PRENDA`; la instrucción empieza con `Replace only
+  the clothing of every adult character with` y termina con `Preserve all
+  adult identities, original poses, hand positions, expressions,
+  background, lighting and framing.` Es el formato que pidió el dueño para
+  las nuevas; las del archivo no cambian.
+- El servidor no puede leer `data/modificadores.js` ni `index.html` en
+  Vercel: los ids ocupados van en `api/_prendas-fijas.js`, que genera
+  `node scripts/sync-modificadores.mjs`. `verify-prendas-panel.mjs` falla
+  si quedó vieja.
+- **Ocultar** no borra: el id queda ocupado y no vuelve con otra ropa en
+  favoritas o elecciones guardadas. **Pegar JSON** acepta lo que propone
+  Gemini, una o varias; se revisan de a una antes de guardar.
+- **Respaldo** baja `wallpaperia-prendas-AAAA-MM-DD.json` (sin prompts de
+  escenas). `node scripts/volcar-prendas.mjs <archivo>` informa y con
+  `--aplicar` las agrega a `data/modificadores.js` y `data/prendas-filtros.js`
+  y sincroniza `catalog.js` y `_prendas-fijas.js`. Después hay que subir los
+  conteos de `verify-modificadores` y `verify-prendas-favoritas`. Ya en el
+  archivo, la página ignora la copia de la base.
+- Sin la migración el catálogo sigue sin prendas y el panel lo avisa. Un
+  cambio tarda hasta 30 s en verse con cuenta y ~5 min sin cuenta (CDN).
+  No llevan foto: muestran el icono de prenda.
+
 Las prendas activas describen su corte, tejido y caída sin imponer cobertura
 de partes del cuerpo ni agregar forros, copas, prendas interiores o paneles
 opacos. Los medios artísticos conservan la prenda seleccionada. No se cambian
@@ -660,6 +696,8 @@ node scripts/og.mjs      # rehace assets/og.png, la vista previa al compartir
 
 node scripts/dev-server.mjs --tier full --admin   # servidor local
 #   --ejemplos <id>,<id>   carga imágenes de relleno para probar la galería
+#   --prendas <respaldo>   carga prendas del panel (Panel → Prendas → Respaldo)
+node scripts/volcar-prendas.mjs <respaldo.json> [--aplicar]  # prendas del panel → repo
 node scripts/build-site.mjs        # arma build/site, lo que publican Pages y Vercel
 ```
 
@@ -684,7 +722,8 @@ se ve ahí. Para eso está `node scripts/verify-csp-navegador.mjs`, que abre
 | `verify-validar.mjs` | las validaciones del panel |
 | `verify-versiones.mjs` | copias privadas: dueño, tier, revisiones y variantes |
 | `verify-integridad.mjs` | el panel guarda en una sola llamada y el tope de versiones de la base vuelve como 409 |
-| `verify-integridad-db.mjs` | sólo en CI, con un Postgres desechable: arma la base desde `schema.sql`, prueba el rollback, los permisos y 20 conexiones contra el tope |
+| `verify-integridad-db.mjs` | sólo en CI, con un Postgres desechable: arma la base desde `schema.sql`, prueba el rollback, los permisos y 20 conexiones contra el tope, y la tabla de prendas del panel |
+| `verify-prendas-panel.mjs` | prendas del panel: reglas, ids ocupados al día, endpoint sólo admin, candado por plan en el prompt copiado, JSON de Gemini, respaldo y vuelco al repo |
 | `verify-ejemplos.mjs` | subida con IDs acentuados, rutas vinculadas, miniaturas, optimizar originales, listado de la revisión automática y limpieza de fallos |
 | `verify-revision-fotos.mjs` | la revisión automática de fotos de la página: qué baja y sube, una vez por día, ni en celular ni en dos pestañas |
 | `verify-catalogo-api.mjs` | `/api/catalog`: caché pública sólo sin sesión, borradores sólo al admin, errores sin caché, copia en memoria |

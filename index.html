@@ -1691,6 +1691,23 @@
   .admin-btn.peligro { color:var(--danger); border-color:var(--danger-bd); }
   .admin-pie { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; padding-top:16px; border-top:1px solid var(--border); }
   .admin-vacio { text-align:center; padding:40px 20px; color:var(--muted); font-size:14px; }
+  /* Escenas y Prendas comparten la ventana del panel. */
+  .admin-secciones { display:flex; gap:6px; margin-right:auto; }
+  .admin-secciones .admin-tab { padding:5px 12px; }
+  .estado.visible { color:var(--copied); border-color:var(--copied); background:var(--copied-lo); }
+  .estado.oculta  { color:var(--muted);  border-color:var(--border-h); }
+  .estado.archivo { color:var(--blue);   border-color:var(--blue); background:var(--blue-lo); }
+  .admin-telas { border:0; padding:0; margin:0 0 14px; display:flex; flex-wrap:wrap; gap:6px 14px; }
+  .admin-telas legend { width:100%; padding:0; }
+  .admin-tela { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--text); cursor:pointer; }
+  .admin-telas .admin-ayuda { width:100%; }
+  /* En el celular los botones de cada prenda bajan y el nombre usa todo el ancho. */
+  @media(max-width:560px){
+    .admin-item-prenda { flex-wrap:wrap; }
+    .admin-item-prenda .admin-item-info { flex:1 1 calc(100% - 110px); }
+    .admin-item-prenda .admin-item-sub { white-space:normal; }
+    .admin-item-prenda .admin-acciones { width:100%; justify-content:flex-end; }
+  }
 
   /* ══════════════════════════════════════
      AVISOS, VOLVER ARRIBA Y PIE
@@ -2398,6 +2415,35 @@ if(globalThis.WP_PRENDAS_FILTROS){
     prenda.fabrics=Array.isArray(ficha.fabrics)?ficha.fabrics.filter(t=>typeof t==='string'):[];
   }
 }
+// Prendas creadas desde el panel de administración (tabla outfits, ver
+// api/_prendas-admin.js). Llegan con /api/catalog y se suman a las del
+// archivo, antes de «Mi prenda», con su plan, tipo y telas: el candado, los
+// filtros, Dúo/Trío y «Un nombre en todas» las tratan igual. Una que ya está
+// en el archivo (volcada desde el Respaldo) o retirada se ignora: gana el
+// archivo. Devuelve si cambió la lista.
+function sumarPrendasDelPanel(lista){
+  if(!Array.isArray(lista))return false;
+  const antes=OUTFITS.filter(o=>o.panel).map(o=>JSON.stringify(o)).join('\n');
+  for(let i=OUTFITS.length-1;i>=0;i--)if(OUTFITS[i].panel)OUTFITS.splice(i,1);
+  const usados=new Set(OUTFITS.map(o=>o.id)),nuevas=[];
+  for(const p of lista){
+    if(!p||typeof p.id!=='string'||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.id)||usados.has(p.id)||PRENDAS_RETIRADAS.has(p.id))continue;
+    if(!['free','premium','full'].includes(p.tier)||typeof p.instruction!=='string'||!p.instruction.trim())continue;
+    usados.add(p.id);
+    nuevas.push({id:p.id,tier:p.tier,name:String(p.name||p.id),desc:String(p.desc||''),instruction:p.instruction,
+      family:typeof p.family==='string'?p.family:'otros',fabrics:Array.isArray(p.fabrics)?p.fabrics.filter(t=>typeof t==='string'):[],panel:true});
+  }
+  const personal=OUTFITS.findIndex(o=>o.personal);
+  OUTFITS.splice(personal<0?OUTFITS.length:personal,0,...nuevas);
+  return nuevas.map(o=>JSON.stringify(o)).join('\n')!==antes;
+}
+// Escenas abiertas que tienen que enterarse si las prendas del panel cambian
+// con la página abierta (al volver a la pestaña o al guardar en el panel).
+// Cada una devuelve false cuando ya no está en la página y se descarta.
+const _prendasRefreshFns=[];
+function avisarPrendasCambiadas(){
+  for(const fn of _prendasRefreshFns.splice(0)) if(fn()!==false) _prendasRefreshFns.push(fn);
+}
 
 // ── Mis personajes ────────────────────────────────────────
 const KEY_CHARS = 'wp_chars_v1';
@@ -2570,12 +2616,13 @@ function descripcionDePrenda(prenda){
     'Preserve each character and the original pose and framing.',
     'Preserve characters, body poses and all identifying traits.',
     'Preserve all identities, original poses, hand positions, expressions, background, lighting and framing.',
+    'Preserve all adult identities, original poses, hand positions, expressions, background, lighting and framing.',
     'Preserve all identities, body proportions, poses, expressions, hair, background, lighting and framing.',
     'Preserve all identities, body proportions, poses, hair, background, lighting and framing.',
     'Keep accessories within the original crop without widening the frame.',
   ];
   for(const frase of propias)t=t.replace(frase,'');
-  t=t.replace(/^(?:Replace (?:only the clothing of every character|her clothing|the clothing) with |Use this wardrobe description: )/i,'').trim();
+  t=t.replace(/^(?:Replace (?:only the clothing of every (?:adult )?character|her clothing|the clothing) with |Use this wardrobe description: )/i,'').trim();
   return t?t[0].toUpperCase()+t.slice(1):'';
 }
 function limpiarReferenciasDePrenda(texto,originales=[]){
@@ -2764,11 +2811,15 @@ function buscarOpcionesAjuste(panel,selector,nombre,filtrarExtra=null){
 // valores ya existen para copiar y para el resumen, aunque no haya tarjetas.
 function prepararPanelUnaVez(construir){
   let listo=false;
-  return ()=>{
+  const preparar=()=>{
     if(listo) return;
     construir();
     listo=true;
   };
+  // Las prendas del panel pueden cambiar con la página abierta: así el panel
+  // Prenda se vuelve a armar la próxima vez que se prepara.
+  preparar.reiniciar=()=>{ listo=false; };
+  return preparar;
 }
 
     // ── ACCESS SYSTEM ─────────────────────────────────────────────
@@ -3268,6 +3319,10 @@ function prepararPanelUnaVez(construir){
         if(Array.isArray(data.gratis)) window.__gratis = new Set(data.gratis);
 
         mostrarAdministracion(data);
+        // Las prendas del panel: si cambiaron, la lista se rearma igual que
+        // con una escena nueva y el panel Prenda las muestra.
+        const cambiaronPrendas = sumarPrendasDelPanel(data.prendas);
+        if(cambiaronPrendas) avisarPrendasCambiadas();
 
         // Lo que el admin eliminó para siempre. Va primero: si algo está en
         // esta lista no tiene sentido fusionarlo después. Las 199 originales
@@ -3287,7 +3342,7 @@ function prepararPanelUnaVez(construir){
         }
 
         const nuevas = Array.isArray(data.categorias) ? data.categorias : [];
-        if(!nuevas.length) return huboBajas;
+        if(!nuevas.length) return huboBajas || cambiaronPrendas;
 
         const porId = new Map(CATEGORIES.map(c=>[c.id, c]));
         for(const n of nuevas){
@@ -6201,6 +6256,18 @@ function buildSection(cat, idx, estado){
     // Ajustes: cada botón abre o cierra su panel debajo, sin tocar el campo
     // del nombre ni el modo elegido.
     const panelDe=new Map([[btnStyle,stylePanel],[btnOutfit,outfitPanel],[btnFisico,figurePanel],[btnHair,hairPanel],[btnFormat,formatPanel],[btnExtras,detailsPanel],[btnEdit,editPanel]].filter(([b])=>b));
+    // Si el admin agrega, edita u oculta prendas con esta escena abierta, lo
+    // elegido que ya no existe vuelve a Original (al copiar ya pasaba) y el
+    // panel Prenda se vuelve a armar con la lista nueva.
+    _prendasRefreshFns.push(()=>{
+      if(!sec.isConnected) return false;
+      if(!OUTFITS.some(o=>o.id===currentOutfitId)) currentOutfitId='none';
+      const abierto=outfitPanel.classList.contains('active');
+      outfitPanel.replaceChildren(); outfitGrid.replaceChildren();
+      prepararPrendas.reiniciar();
+      if(abierto) prepararPrendas();
+      updateOutfitBadge(); pintarValores(); pintarPreview();
+    });
     const prepararDe=new Map([[btnStyle,prepararEstilos],[btnOutfit,prepararPrendas],[btnFisico,prepararFisico],[btnHair,prepararPeinados],[btnFormat,prepararFormatos],[btnExtras,prepararExtras]]);
     botonesAjuste.forEach(boton=>{
       boton.addEventListener('click',()=>{
@@ -7107,6 +7174,10 @@ updateStats();
   bg.innerHTML = '<div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-title">'
     + '<div class="admin-head">'
     +   '<div class="admin-title" id="admin-title">Categorías</div>'
+    +   '<div class="admin-secciones" role="group" aria-label="Qué administrar">'
+    +     '<button class="admin-tab activa" data-seccion="escenas" aria-pressed="true">Escenas</button>'
+    +     '<button class="admin-tab" data-seccion="prendas" aria-pressed="false">Prendas</button>'
+    +   '</div>'
     +   '<button class="admin-btn" id="admin-cerrar" aria-label="Cerrar">'+icon('x')+'</button>'
     + '</div>'
     + '<div class="admin-body" id="admin-body"></div>'
@@ -7121,6 +7192,41 @@ updateStats();
   });
 
   function cerrar(){ bg.classList.remove('abierto'); editando = null; }
+
+  // Escenas y prendas comparten la ventana. La pestaña Prendas vive en
+  // assets/panel-prendas.js y se baja recién al tocarla: sólo la usa el
+  // admin. Lo que guarda pasa por /api/admin/categories?prendas=1, que
+  // exige is_admin y valida otra vez con assets/prendas-datos.js.
+  let seccion = 'escenas';
+  let panelPrendas = null;
+  async function abrirSeccion(s){
+    seccion = s;
+    bg.querySelectorAll('[data-seccion]').forEach(b=>{
+      const activa = b.dataset.seccion === s;
+      b.classList.toggle('activa', activa); b.setAttribute('aria-pressed', String(activa));
+    });
+    bg.querySelector('#admin-title').textContent = s === 'prendas' ? 'Prendas' : 'Categorías';
+    editando = null;
+    if(s !== 'prendas'){ cargarLista(); return; }
+    cuerpo.innerHTML = '<div class="admin-vacio">Cargando…</div>';
+    try{
+      if(!panelPrendas){
+        const m = await import(new URL('assets/panel-prendas.js', document.baseURI).href);
+        panelPrendas = m.montarPanelPrendas({
+          cuerpo, api, esc:_esc, icon, toast:showToast,
+          // Las del archivo (no las del panel) y las retiradas: sus ids no se repiten.
+          fijas:()=>[...OUTFITS.filter(o=>!o.panel).map(o=>o.id), ...PRENDAS_RETIRADAS],
+          tipos:TIPOS_PRENDA, telas:TELAS_PRENDA,
+          // Así el panel Prenda de esta pestaña ve el cambio sin recargar.
+          alGuardar:()=>actualizarCatalogo({forzar:true}),
+        });
+      }
+      if(seccion === 'prendas') panelPrendas.abrir();
+    }catch(e){
+      cuerpo.innerHTML = '<div class="admin-vacio">No se pudo abrir el panel de prendas. Recargá la página.</div>';
+    }
+  }
+  bg.querySelectorAll('[data-seccion]').forEach(b=>b.addEventListener('click', ()=>abrirSeccion(b.dataset.seccion)));
 
   async function api(ruta, opciones){
     const token = localStorage.getItem(KEY_SESSION);
@@ -7933,7 +8039,7 @@ updateStats();
     b.addEventListener('click', async ()=>{
       bg.classList.add('abierto');
       await cargarValidador();
-      cargarLista();
+      abrirSeccion(seccion);
     });
     acciones.appendChild(b);
   };

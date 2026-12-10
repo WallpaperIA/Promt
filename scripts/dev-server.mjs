@@ -8,6 +8,10 @@
  *   node scripts/dev-server.mjs [--tier free|premium|full] [--port 8100]
  *
  * El tier free abre sólo las GRATIS de api/_access.js, igual que producción.
+ *
+ *   --prendas <respaldo.json>  carga prendas del panel (el archivo que baja
+ *                              Panel → Prendas → Respaldo), para probarlas
+ *                              con un plan que no es admin.
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -16,6 +20,8 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { GRATIS, canAccess } from '../api/_access.js';
 import { validarCategoria, TIERS } from '../api/_validar.js';
+import { normalizarPrenda, validarPrenda } from '../assets/prendas-datos.js';
+import { IDS_PRENDAS_FIJAS } from '../api/_prendas-fijas.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (name, def) => {
@@ -60,6 +66,17 @@ for (const id of (arg('--ejemplos', '') || '').split(',').filter(Boolean)) {
 const miniaturas = new Map();
 /** Categorías creadas desde el panel, en memoria. Se pierden al reiniciar. */
 const borradores = new Map();
+/** Prendas creadas desde el panel (tabla outfits), en memoria. */
+const prendasPanel = new Map();
+for (const archivo of [arg('--prendas', '')].filter(Boolean)) {
+  const datos = JSON.parse(fs.readFileSync(path.resolve(archivo), 'utf8'));
+  for (const cruda of datos.prendas || []) {
+    const p = normalizarPrenda(cruda);
+    const v = validarPrenda(p, { ocupados: [...IDS_PRENDAS_FIJAS, ...prendasPanel.keys()] });
+    if (!v.ok) throw new Error('Prenda inválida en ' + archivo + ': ' + p.id + ' — ' + v.errores.map((e) => e.mensaje).join(' '));
+    prendasPanel.set(p.id, { ...p, hidden: !!cruda.hidden });
+  }
+}
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 
@@ -91,7 +108,8 @@ const server = http.createServer(async (req, res) => {
         sortOrder: c.sort_order, status: c.status,
         variants: Object.keys(c.prompts || {}),
       }));
-    return json(200, { categorias: extras, eliminadas: [...eliminadas], conEjemplos: [...ejemplos.keys()], gratis: GRATIS, esAdmin: ES_ADMIN });
+    const prendas = [...prendasPanel.values()].filter((p) => !p.hidden).map(({ hidden, ...p }) => p);
+    return json(200, { categorias: extras, eliminadas: [...eliminadas], conEjemplos: [...ejemplos.keys()], gratis: GRATIS, esAdmin: ES_ADMIN, prendas });
   }
 
   // ── /api/admin/ejemplos simulado ──
@@ -158,6 +176,36 @@ const server = http.createServer(async (req, res) => {
 
     const idQ = url.searchParams.get('id') || '';
     const accion = url.searchParams.get('accion') || '';
+
+    // Prendas del panel: mismas reglas que api/_prendas-admin.js.
+    if (url.searchParams.get('prendas') === '1') {
+      if (req.method === 'GET') return json(200, { prendas: [...prendasPanel.values()] });
+      const cuerpo = await leerJson();
+      if (req.method === 'POST' && accion) {
+        const p = prendasPanel.get(String(cuerpo.id || ''));
+        if (!['ocultar', 'mostrar'].includes(accion)) return json(400, { error: 'accion_desconocida' });
+        if (!p) return json(404, { error: 'no_encontrada' });
+        p.hidden = accion === 'ocultar';
+        return json(200, { ok: true, id: p.id, oculta: p.hidden });
+      }
+      if (req.method === 'POST') {
+        const p = normalizarPrenda(cuerpo);
+        const v = validarPrenda(p, { ocupados: [...IDS_PRENDAS_FIJAS, ...prendasPanel.keys()] });
+        if (!v.ok) return json(400, { error: 'no_pasa_verificaciones', errores: v.errores });
+        prendasPanel.set(p.id, { ...p, hidden: false });
+        return json(201, { ok: true, id: p.id });
+      }
+      if (req.method === 'PUT') {
+        const anterior = prendasPanel.get(String(cuerpo.id || ''));
+        if (!anterior) return json(404, { error: 'no_encontrada' });
+        const p = normalizarPrenda({ ...cuerpo, id: anterior.id });
+        const v = validarPrenda(p, { editando: true });
+        if (!v.ok) return json(400, { error: 'no_pasa_verificaciones', errores: v.errores });
+        prendasPanel.set(p.id, { ...p, hidden: anterior.hidden });
+        return json(200, { ok: true, id: p.id });
+      }
+      return json(405, { error: 'metodo_no_permitido' });
+    }
 
     if (req.method === 'GET') {
       if (idQ) {
@@ -338,7 +386,10 @@ const server = http.createServer(async (req, res) => {
     // pedidos vayan a este mismo servidor.
     let html = fs
       .readFileSync(file, 'utf8')
-      .replace("location.hostname.endsWith('.vercel.app')", 'true');
+      // Todas: desde que el <head> precarga el catálogo (27/11/2026) la
+      // primera aparición es la suya, y con replace() la de API_BASE seguía
+      // apuntando a producción.
+      .replaceAll("location.hostname.endsWith('.vercel.app')", 'true');
 
     // Hook sólo de desarrollo: ?__autoopen=<cat-id> abre esa sección sola,
     // para poder sacar capturas headless. No existe en producción.
