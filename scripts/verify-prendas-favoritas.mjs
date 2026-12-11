@@ -46,7 +46,7 @@ vm.runInContext(leer('data/modificadores.js'),origen);
 const originales=JSON.parse(vm.runInContext('JSON.stringify(OUTFITS)',origen));
 const tipos=new Set(['body','camisola','conjunto','vestido','camisa','top','bano','disfraz','otros','original','shorts','pantalon','falda','abrigo']);
 const telas=new Set(['algodon','lino','denim','punto','seda-saten','gasa-voile','tul','red-malla','encaje','elastico','otros','jersey','modal-viscosa','crepe','organza']);
-assert.equal(activas.length,87);
+assert.equal(activas.length,86);
 assert.equal(Object.keys(fichas).length,activas.length);
 assert.ok(!/instruction|prompt|prefix|suffix/.test(leer('data/prendas-filtros.js')));
 for(const prenda of activas){
@@ -56,7 +56,7 @@ for(const prenda of activas){
   assert.ok(Array.isArray(ficha.fabrics));
   assert.equal(new Set(ficha.fabrics).size,ficha.fabrics.length);
   for(const tela of ficha.fabrics)assert.ok(telas.has(tela));
-  if(!['none','nothing','custom-outfit'].includes(prenda.id))assert.ok(ficha.fabrics.length);
+  if(!['none','custom-outfit'].includes(prenda.id))assert.ok(ficha.fabrics.length);
   const {family,fabrics,...sinClasificacion}=prenda;
   assert.equal(family,ficha.family);assert.deepEqual(fabrics,ficha.fabrics);
   assert.deepEqual(sinClasificacion,originales.find(o=>o.id===prenda.id),'La clasificación conserva todos los datos anteriores');
@@ -64,7 +64,7 @@ for(const prenda of activas){
 const {construirSitio}=await import('./build-site.mjs');
 await construirSitio(fileURLToPath(new URL('../build/site',import.meta.url)));
 assert.equal(leer('build/site/data/prendas-filtros.js'),leer('data/prendas-filtros.js'));
-console.log('OK clasificación de las 87 opciones, sin alterar datos anteriores ni copiar sus notas');
+console.log('OK clasificación de las 86 opciones, sin alterar datos anteriores ni copiar sus notas');
 assert.equal(app.getOutfitFavs().size,0);
 assert.equal(app.setOutfitFavorite('oversize-shirt-shorts',true),true);
 assert.equal(app.setOutfitFavorite('cotton-voile-shirt',true),true);
