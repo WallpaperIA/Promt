@@ -11,7 +11,7 @@ const ctx = vm.createContext({
   KEY_PRENDA_PERSONAL: 'custom', KEY_STYLE: 'wp_style_v1', KEY_OUTFIT: 'wp_outfit_v1', KEY_HAIR: 'wp_hair_v1',
   _canAccessTier: () => true,
 });
-vm.runInContext(leer('data/modificadores.js') + '\n' + leer('assets/fisico.js') + '\n' + leer('assets/texto-escena.js'), ctx);
+vm.runInContext(leer('data/modificadores.js') + '\n' + leer('assets/fisico.js') + '\n' + leer('assets/estilismo.js') + '\n' + leer('assets/texto-escena.js'), ctx);
 const motor = ctx.WpTextoEscena;
 const estilos = [{ id: 'a', prefix: 'PHOTO' }, { id: 'b', prefix: 'STUDIO' }];
 for (const texto of ['Retrato de Ensayo A frente a una pared.', 'Ensayo A stands near the edge of a pool.', '__N__ stands near the edge of a pool.']) {
@@ -57,6 +57,31 @@ for (const estilo of listas.STYLES) for (const outfit of ['none', prendida.id]) 
   }
 assert.ok(comparaciones >= 500);
 console.log('OK ' + comparaciones + ' configuraciones idénticas entre ficha y copia masiva');
+
+// Las opciones ambientales deben recorrer los adaptadores reales, también
+// cuando se conserva una elección personal diferente dentro de un grupo.
+let ambientes=0;
+for(const fondo of listas.DETAILS.filter(d=>d.group==='Fondo'))for(const luz of [null,...listas.DETAILS.filter(d=>d.group==='Luz')]){
+  const details=[fondo.id,...(luz?[luz.id]:[])];
+  Object.assign(ctx,{currentStyleId:listas.STYLES[0].id,currentOutfitId:'none',currentHairId:'none',currentFormatId:'16-9',activeDetailIds:new Set(details),currentFigure:{}});
+  for(const [k,v]of Object.entries({wp_style_v1:listas.STYLES[0].id,wp_outfit_v1:'none',wp_hair_v1:'none',wp_format_v1:'16-9',wp_details_v1:JSON.stringify(details),wp_figure_v1:'{}'}))datos.set(k,v);
+  assert.equal(ctx.textoFinal('solo',[nombre]),ctx._gBuildPrompt({prompt:n=>cuerpo([n])},nombre),'Fondo idéntico en ficha y copia masiva');
+  ctx.ajustesPersonas={duo:[{},{details:['acc-earrings-pearl-studs']}],trio:[{},{details:['acc-earrings-pearl-studs']},{}]};
+  for(const modo of ['solo','duo','trio']){
+    const nombres=['Ensayo A','Ensayo B','Ensayo C'].slice(0,modo==='solo'?1:modo==='duo'?2:3);
+    const salida=ctx.textoFinal(modo,nombres);
+    assert.ok(!salida.includes('KEEP_ROOM')&&!salida.includes('KEEP_LIGHT'));
+    for(const t of [fondo.background,luz?.prompt||fondo.lighting,fondo.environment,'KEEP_POSE','KEEP_GAZE','KEEP_CAMERA','KEEP_CROP'])assert.ok(salida.includes(t),modo+': '+fondo.id);
+    assert.equal((salida.match(/^Background:/gm)||[]).length,1);
+    assert.equal((salida.match(/^Lighting:/gm)||[]).length,1);
+    if(modo!=='solo')assert.ok(salida.includes('small pearl stud earrings'),'El fondo común conserva la joya de la persona elegida');
+    ambientes++;
+  }
+}
+ctx.activeDetailIds=new Set(['bg-white','bg-snow']);
+assert.ok(ctx.textoFinal('solo',['Ensayo A']).includes(listas.DETAILS.find(d=>d.id==='bg-snow').background));
+assert.ok(!ctx.textoFinal('solo',['Ensayo A']).includes(listas.DETAILS.find(d=>d.id==='bg-white').background),'Una copia antigua con dos fondos usa el último');
+console.log('OK '+ambientes+' configuraciones de fondo/luz en Solo, Dúo y Trío, copia idéntica y detalles personales conservados');
 
 Object.assign(ctx, { currentStyleId: 'playboy', currentOutfitId: 'none', currentHairId: 'none', currentFormatId: '16-9', activeDetailIds: new Set(), currentFigure: { bust: 'large' } });
 ctx.ajustesPersonas = { duo: [{}, { figure: { bust: 'none' } }], trio: [{}, { figure: { bust: 'none' } }, { figure: { bust: 'exaggerated' } }] };
