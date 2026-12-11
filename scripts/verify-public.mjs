@@ -40,6 +40,7 @@ const pruebas = [
   'verify-cambiar-prenda.mjs',
   'verify-fisico.mjs',
   'verify-texto-escena.mjs',
+  'verify-estilismo.mjs',
   'verify-minificado.mjs',
 ];
 const fallos = [];

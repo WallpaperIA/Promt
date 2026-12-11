@@ -1480,6 +1480,14 @@
   .mods-search:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .mods-empty { font-size:13.5px; color:var(--text-2); }
   .mods-empty[hidden] { display:none; }
+  .styling-list { display:grid; grid-template-columns:minmax(0,1fr); gap:7px; }
+  .styling-option, .details-panel .styling-option { display:flex; align-items:center; gap:12px; width:100%; min-height:78px; height:auto; padding:8px 10px; border-radius:11px; white-space:normal; text-align:left; }
+  .styling-option[hidden] { display:none; }
+  .styling-thumb { display:grid; place-items:center; flex:none; width:64px; height:64px; overflow:hidden; border-radius:9px; background:var(--accent-lo); color:var(--accent); }
+  .styling-thumb img { display:block; width:100%; height:100%; object-fit:contain; background:#fff; }
+  .styling-copy { display:block; min-width:0; }
+  .styling-copy > span { display:block; padding-right:0; overflow-wrap:anywhere; }
+  .styling-pending { margin-top:4px; font-size:11px; font-weight:400; color:var(--muted); }
   .style-card.locked, .outfit-card.locked { opacity:.5; }
   .style-card.locked .lock-mark, .outfit-card.locked .lock-mark { position:absolute; top:9px; right:9px; width:12px; height:12px; color:var(--muted); }
 
@@ -2182,6 +2190,7 @@
         <li><strong data-cuenta="prendas">26</strong><span>prendas</span></li>
         <li><strong data-cuenta="peinados">8</strong><span>peinados</span></li>
         <li><strong data-cuenta="detalles">37</strong><span>detalles</span></li>
+        <li><strong data-cuenta="accesorios">20</strong><span>accesorios</span></li>
         <li><strong data-cuenta="formatos">6</strong><span>formatos</span></li>
       </ul>
       <p class="hero-extras">
@@ -2405,6 +2414,7 @@
 <script src="data/prendas-filtros.js?v=20261123-disfraces-2"></script>
 <script src="assets/fisico.js?v=20261123"></script>
 <script src="assets/fisico-ui.js?v=20261123"></script>
+<script src="assets/estilismo.js?v=20261201"></script>
 <script src="assets/texto-escena.js?v=20261124"></script>
 <script src="assets/personajes-en-uso.js?v=20261124-b"></script>
 <script>
@@ -2620,7 +2630,7 @@ function obtenerPrenda(prendaId){
   return {...prenda,instruction:'Use this wardrobe description: '+descripcion.trim()+' Preserve all identities, body proportions, poses, expressions, hair, background, lighting and framing.'};
 }
 function bloquesDelPrompt(texto){
-  const cabeceras=[...texto.matchAll(/(^|[\r\n]+|[.!?][ \t]+)[ \t]*(?:\*\*)?(Pose|Expression|Outfit|Wardrobe|Clothing|Vestuario|Ropa|Prenda|Hair|Skin|Lighting|Background|Camera|Framing|Micro[- ]details|Avoid completely|Negative prompt|Art direction|Environment|Resolution|Format|Expresi[oó]n|Peinado|Piel|Iluminaci[oó]n|Fondo|C[aá]mara|Encuadre|Microdetalles|Evitar|Resoluci[oó]n|Formato)(?:[ \t]+[123])?[ \t]*(?:\*\*)?[ \t]*[:：][ \t]*(?:\*\*)?[ \t]*/gi)].map(m=>({inicio:m.index+m[1].length,contenido:m.index+m[0].length,tipo:m[2],vestuario:/^(Outfit|Wardrobe|Clothing|Vestuario|Ropa|Prenda)$/i.test(m[2])}));
+  const cabeceras=[...texto.matchAll(/(^|[\r\n]+|[.!?][ \t]+)[ \t]*(?:\*\*)?(Pose|Expression|Outfit|Wardrobe|Clothing|Vestuario|Ropa|Prenda|Accessories|Accesorios|Hair|Skin|Lighting|Background|Camera|Framing|Micro[- ]details|Avoid completely|Negative prompt|Art direction|Environment|Resolution|Format|Expresi[oó]n|Peinado|Piel|Iluminaci[oó]n|Fondo|C[aá]mara|Encuadre|Microdetalles|Evitar|Resoluci[oó]n|Formato)(?:[ \t]+[123])?[ \t]*(?:\*\*)?[ \t]*[:：][ \t]*(?:\*\*)?[ \t]*/gi)].map(m=>({inicio:m.index+m[1].length,contenido:m.index+m[0].length,tipo:m[2],vestuario:/^(Outfit|Wardrobe|Clothing|Vestuario|Ropa|Prenda)$/i.test(m[2])}));
   const limites=[...cabeceras.map(c=>c.inicio),...[...texto.matchAll(/\b\d{1,2}:\d{1,2}\b(?=[^\r\n]*(?:resolution|resoluci[oó]n|4K|8K))[^\r\n]*$/gim)].map(m=>m.index),texto.length].sort((a,b)=>a-b);
   return cabeceras.map(c=>({...c,fin:limites.find(i=>i>=c.contenido)??texto.length}));
 }
@@ -2742,9 +2752,10 @@ function leerAjustesPersonas(){
     return salida;
   }catch(e){return{duo:[{},{}],trio:[{},{},{}]};}
 }
-function esExtraPersonal(id){return DETAILS.some(d=>d.id===id&&['Piel','Maquillaje','Extras'].includes(d.group));}
+function esExtraPersonal(id){return DETAILS.some(d=>d.id===id&&(['Piel','Maquillaje','Extras'].includes(d.group)||!!d.accessorySlot));}
 function aplicarAjustesPersonas(texto,modo,nombres,comunes,personas){
   const n=modo==='trio'?3:2,notas=new Map(),resueltas=[];
+  const peinadosIndividuales=[],accesoriosIndividuales=[];
   const ids=Array.from(comunes.details||[]);
   const escena=ids.filter(id=>!esExtraPersonal(id)).map(id=>DETAILS.find(d=>d.id===id)?.prompt).filter(Boolean);
   let hayFisico=false;
@@ -2755,9 +2766,12 @@ function aplicarAjustesPersonas(texto,modo,nombres,comunes,personas){
     const prenda=obtenerPrenda(outfit),peinado=PEINADOS.find(h=>h.id===hair);
     const identificador='Person '+(i+1)+' (named '+JSON.stringify(nombres[i]||'Nombre '+(i+1))+')';
     resueltas.push({prenda,identificador});
-    const extras=detalles.filter(esExtraPersonal).map(id=>DETAILS.find(d=>d.id===id)?.prompt).filter(Boolean);
+    const fichasDetalles=detalles.filter(esExtraPersonal).map(id=>DETAILS.find(d=>d.id===id)).filter(Boolean);
+    const extras=fichasDetalles.filter(d=>!globalThis.WpEstilismo?.esAccesorio(d)).map(d=>d.prompt).filter(Boolean);
+    peinadosIndividuales.push({nombre:identificador,peinado,color:typeof getCharData==='function'?getCharData(nombres[i]).hair:''});
+    accesoriosIndividuales.push({nombre:identificador,detalles:fichasDetalles});
     const cambios=[];
-    if(peinado?.instruction)cambios.push('Hairstyle for this person only: '+peinado.instruction+' Keep this person\'s own hair color.');
+    if(peinado?.instruction&&!globalThis.WpEstilismo)cambios.push('Hairstyle for this person only: '+peinado.instruction+' Keep this person\'s own hair color.');
     if(extras.length)cambios.push('Personal details for this person only: '+extras.join(', ')+'.');
     const fisico=globalThis.WpFisico;
     if(fisico){
@@ -2780,6 +2794,10 @@ function aplicarAjustesPersonas(texto,modo,nombres,comunes,personas){
       return partes.join('\n');
     },originales);
   }
+  if(globalThis.WpEstilismo){
+    resultado=globalThis.WpEstilismo.cambiarPeinados(resultado,peinadosIndividuales);
+    resultado=globalThis.WpEstilismo.cambiarAccesorios(resultado,accesoriosIndividuales);
+  }
   if(notas.size)resultado+='\n\nIndividual adjustments: keep exactly '+n+' participants in their existing positions. Apply each change only to the listed participants.\n'+[...notas].map(([cambio,quienes])=>quienes.join(' and ')+':\n'+cambio).join('\n\n');
   if(hayFisico)resultado+='\n'+globalThis.WpFisico.protecciones;
   if(escena.length)resultado+='\n\nShared scene adjustments: '+escena.join(', ')+'.';
@@ -2799,11 +2817,20 @@ function armarTextoEscena(texto,modo,nombres,opciones,personas={}){
     ...opciones,modo,nombres,style,outfit:permitirPrenda(opciones.outfit),people,
   },{
     estilos:STYLES,peinados:PEINADOS,detalles:DETAILS,formatos:FORMATS,fisico:globalThis.WpFisico,
+    coloresPelo:nombres.map(n=>typeof getCharData==='function'?getCharData(n).hair:''),
     cambiarPrenda,obtenerPrenda,aplicarPersonas:aplicarAjustesPersonas,cambiarFormato,aplicarMedio:aplicarMedioArtistico,
   });
 }
 const TIPOS_PRENDA=[['body','Bodies'],['camisola','Camisolas y babydolls'],['conjunto','Conjuntos'],['vestido','Vestidos y túnicas'],['camisa','Camisas y blusas'],['top','Tops y camisetas'],['shorts','Shorts'],['pantalon','Pantalones'],['falda','Faldas'],['abrigo','Cárdigans, chalecos y ponchos'],['bano','Baño'],['disfraz','Disfraces'],['otros','Otras prendas']];
 const TELAS_PRENDA=[['algodon','Algodón'],['lino','Lino'],['denim','Denim'],['punto','Punto y crochet'],['jersey','Jersey'],['modal-viscosa','Micromodal y viscosa'],['crepe','Crepé'],['seda-saten','Seda y satén'],['gasa-voile','Gasa y voile'],['organza','Organza'],['tul','Tul y microtul'],['red-malla','Red y malla'],['encaje','Encaje'],['elastico','Tejido elástico'],['otros','Otros tejidos']];
+function referenciaEstilismo(opcion,tipo){
+  const caja=document.createElement('span');caja.className='styling-thumb';
+  const ruta=opcion.reference;
+  if(typeof ruta==='string'&&/^assets\/(?:peinados|accesorios|fondos)\/[a-z0-9-]+\.webp$/.test(ruta)){
+    const foto=document.createElement('img');foto.src=ruta;foto.alt='Referencia de '+opcion.name;foto.loading='lazy';foto.decoding='async';foto.width=64;foto.height=64;caja.append(foto);
+  }else{caja.innerHTML=icon(tipo==='hair'?'comb':'sparkle');caja.setAttribute('aria-hidden','true');}
+  return caja;
+}
 function buscarOpcionesAjuste(panel,selector,nombre,filtrarExtra=null){
   const entrada=document.createElement('input');entrada.type='search';entrada.className='mods-search';entrada.placeholder='Buscá '+nombre;entrada.maxLength=80;entrada.setAttribute('aria-label','Buscar '+nombre);
   const vacio=document.createElement('p');vacio.className='mods-empty';vacio.setAttribute('role','status');vacio.textContent='No encontramos '+nombre+' con esa búsqueda.';vacio.hidden=true;
@@ -4445,7 +4472,8 @@ function actualizarCifrasPortada(){
     // Igual: "Original" no es un peinado.
     peinados:   PEINADOS.length ? PEINADOS.filter(h=>h.instruction).length : null,
     formatos:   typeof FORMATS !== 'undefined' ? FORMATS.length : null,
-    detalles:   typeof DETAILS !== 'undefined' ? DETAILS.length : null,
+    detalles:   typeof DETAILS !== 'undefined' ? DETAILS.filter(d=>!d.accessorySlot).length : null,
+    accesorios: typeof DETAILS !== 'undefined' ? DETAILS.filter(d=>d.accessorySlot&&!d.remove).length : null,
   };
   document.querySelectorAll('[data-cuenta]').forEach(el=>{
     const n = cifras[el.dataset.cuenta];
@@ -5483,7 +5511,7 @@ function buildSection(cat, idx, estado){
     const btnFisico = botonAjuste('user', 'Físico', 'Volumen, caída y corte de la prenda');
     const btnHair   = PEINADOS.length ? botonAjuste('comb', 'Peinado', 'Cambiar peinado') : null;
     const btnFormat = botonAjuste('frame',   'Formato', 'Formato / Proporción');
-    const btnExtras = botonAjuste('sparkle', 'Extras',  'Extras / Modificadores');
+    const btnExtras = botonAjuste('sparkle', 'Extras',  'Detalles y accesorios');
     const btnEdit   = botonAjuste('pencil',  'Editar',  'Editar prompt');
     const botonesAjuste=[btnStyle,btnOutfit,btnFisico,btnHair,btnFormat,btnExtras,btnEdit].filter(Boolean);
     botonesAjuste.filter(b=>b!==btnOutfit).forEach(b=>modoAjuste.appendChild(b));
@@ -5491,7 +5519,7 @@ function buildSection(cat, idx, estado){
     const destinoEtiqueta=document.createElement('label');destinoEtiqueta.textContent='Modificar a ';
     const destinoSelect=document.createElement('select');destinoSelect.setAttribute('aria-label','Persona a la que se aplican prenda, físico, peinado y extras');
     destinoEtiqueta.append(destinoSelect);
-    const destinoNota=document.createElement('p');destinoNota.textContent='Prenda, físico, peinado y detalles personales se pueden elegir por separado. Estilo, formato, luz y fondo son comunes.';
+    const destinoNota=document.createElement('p');destinoNota.textContent='Prenda, físico, peinado, accesorios y detalles personales se pueden elegir por separado. Estilo, formato, luz y fondo son comunes.';
     destinoCaja.append(destinoEtiqueta,destinoNota);
 
     // La vista previa queda como consulta opcional; el nombre, Prenda y
@@ -6174,13 +6202,16 @@ function buildSection(cat, idx, estado){
     // Peinado: para todos los planes, así que sin grupos ni candados.
     let currentHairId = (()=>{ const h=localStorage.getItem(KEY_HAIR)||'none'; return PEINADOS.some(x=>x.id===h) ? h : 'none'; })();
     const hairPanel = document.createElement('div'); hairPanel.className='outfit-panel hair-panel';
-    const hairGrid = document.createElement('div'); hairGrid.className='outfit-grid';
+    const hairGrid = document.createElement('div'); hairGrid.className='styling-list';
     const prepararPeinados=prepararPanelUnaVez(()=>{
       PEINADOS.forEach(h=>{
-        const card=document.createElement('div'); card.className='outfit-card'+(h.id==='none'?' none-card':'')+(h.id===opcionesDestino().hair?' selected':'');card.dataset.id=h.id;
+        const card=document.createElement('div'); card.className='outfit-card styling-option'+(h.id==='none'?' none-card':'')+(h.id===opcionesDestino().hair?' selected':'');card.dataset.id=h.id;
         makeActivatable(card, 'Peinado '+h.name);
         card.setAttribute('aria-pressed', String(h.id===opcionesDestino().hair));
-        card.innerHTML='<div class="outfit-card-name">'+_esc(h.name)+'</div><div class="outfit-card-desc">'+_esc(h.desc)+'</div>';
+        const texto=document.createElement('span');texto.className='styling-copy';
+        texto.innerHTML='<span class="outfit-card-name">'+_esc(h.name)+'</span><span class="outfit-card-desc">'+_esc(h.desc)+'</span>';
+        if(h.instruction&&!h.reference){const estado=document.createElement('span');estado.className='styling-pending';estado.textContent='Referencia pendiente';texto.append(estado);}
+        card.append(referenciaEstilismo(h,'hair'),texto);
         card.addEventListener('click',()=>{
           hairGrid.querySelectorAll('.outfit-card').forEach(c=>{ c.classList.remove('selected'); c.setAttribute('aria-pressed','false'); });
           card.classList.add('selected'); card.setAttribute('aria-pressed','true');
@@ -6231,6 +6262,9 @@ function buildSection(cat, idx, estado){
     // Details / Extras panel
     let activeDetailIds = new Set(JSON.parse(localStorage.getItem(KEY_DETAILS)||'[]'));
     const detailsPanel = document.createElement('div'); detailsPanel.className='details-panel';
+    function detalleActivo(id,ids=opcionesDestino().details){
+      return id==='bg-original' ? !DETAILS.some(d=>d.group==='Fondo'&&ids.has(d.id)) : ids.has(id);
+    }
 
     function updateDetailsBadge(){
       const badge = sec.querySelector('.details-active-badge');
@@ -6245,20 +6279,32 @@ function buildSection(cat, idx, estado){
     const prepararExtras=prepararPanelUnaVez(()=>{
       // Group chips by group label
       const _detailGroups=[...new Set(DETAILS.map(d=>d.group))];
+      const notaAccesorios=document.createElement('p');notaAccesorios.className='mods-empty';notaAccesorios.textContent='Accesorios: elegí uno por tipo y combiná distintos tipos. Sin selección se conservan los de la escena; las opciones «Sin…» los retiran.';detailsPanel.append(notaAccesorios);
       _detailGroups.forEach(grp=>{
         const lbl=document.createElement('div'); lbl.className='detail-group-label'; lbl.textContent=grp;
         detailsPanel.appendChild(lbl);
-        const row=document.createElement('div'); row.className='detail-chips';
-        DETAILS.filter(d=>d.group===grp).forEach(d=>{
+        const row=document.createElement('div'); row.className=(grp==='Fondo'||DETAILS.some(d=>d.group===grp&&d.accessorySlot))?'styling-list':'detail-chips';
+        const opciones=DETAILS.filter(d=>d.group===grp);
+        // Original retira sólo el fondo elegido. No es otro ajuste guardado
+        // ni borra joyas, maquillaje o excepciones personales del grupo.
+        if(grp==='Fondo')opciones.unshift({id:'bg-original',name:'Original',desc:'Conservar el escenario original',group:'Fondo',remove:true});
+        opciones.forEach(d=>{
           const chip=document.createElement('div');
-          chip.className='detail-chip'+(opcionesDestino().details.has(d.id)?' active':'');
+          chip.className='detail-chip'+((d.accessorySlot||d.group==='Fondo')?' styling-option':'')+(detalleActivo(d.id)?' active':'');
           chip.dataset.id=d.id;
-          chip.textContent=d.name;
+          if(d.accessorySlot||d.group==='Fondo'){
+            const texto=document.createElement('span');texto.className='styling-copy';
+            texto.innerHTML='<span class="outfit-card-name">'+_esc(d.name)+'</span><span class="outfit-card-desc">'+_esc(d.desc)+'</span>';
+            if(!d.remove&&!d.reference){const estado=document.createElement('span');estado.className='styling-pending';estado.textContent='Referencia pendiente';texto.append(estado);}
+            chip.append(referenciaEstilismo(d,d.accessorySlot?'accessory':'background'),texto);
+          }else chip.textContent=d.name;
           makeActivatable(chip, d.name);
-          chip.setAttribute('aria-pressed', String(opcionesDestino().details.has(d.id)));
+          chip.setAttribute('aria-pressed', String(detalleActivo(d.id)));
           chip.addEventListener('click',()=>{
             const elegidos=(destinoAjuste==='all'||!esExtraPersonal(d.id))?new Set(activeDetailIds):new Set(opcionesDestino().details);
-            if(elegidos.has(d.id)) elegidos.delete(d.id);
+            if(d.id==='bg-original'){
+              for(const otro of DETAILS)if(otro.group==='Fondo')elegidos.delete(otro.id);
+            }else if(elegidos.has(d.id)) elegidos.delete(d.id);
             else {
               // Los que comparten `excl` se pisan entre sí: pedir dos fondos o
               // dos luces a la vez son instrucciones contradictorias y el
@@ -6272,19 +6318,19 @@ function buildSection(cat, idx, estado){
             }
             if(destinoAjuste==='all'||!esExtraPersonal(d.id)){
               activeDetailIds=elegidos;
-              if(destinoAjuste==='all'&&modoActual!=='solo')ajustesPersonas[modoActual].forEach(p=>delete p.details);
+              if(destinoAjuste==='all'&&modoActual!=='solo'&&esExtraPersonal(d.id))ajustesPersonas[modoActual].forEach(p=>delete p.details);
             }else ajustesPersonas[modoActual][Number(destinoAjuste)].details=[...elegidos].filter(esExtraPersonal);
             guardarPersonas();
             // Repintar todo el panel: al desmarcar por exclusividad cambia el
             // estado de chips que no son el que se tocó.
             detailsPanel.querySelectorAll('.detail-chip').forEach(c=>{
-              const on=opcionesDestino().details.has(c.dataset.id);
+              const on=detalleActivo(c.dataset.id);
               c.classList.toggle('active', on);
               c.setAttribute('aria-pressed', String(on));
             });
             localStorage.setItem(KEY_DETAILS, JSON.stringify([...activeDetailIds]));
             updateDetailsBadge(); pintarValores(); pintarPreview();
-            showToast((opcionesDestino().details.has(d.id)?'Sumado: ':'Quitado: ')+d.name,'ct','sparkle');
+            showToast(d.id==='bg-original'?'Fondo original':(opcionesDestino().details.has(d.id)?'Sumado: ':'Quitado: ')+d.name,'ct','sparkle');
           });
           row.appendChild(chip);
         });
@@ -6382,7 +6428,7 @@ function buildSection(cat, idx, estado){
       if(!listo)return;
       pintarDestino();const op=opcionesDestino();
       for(const [panel,selector,id] of [[outfitGrid,'.outfit-card',op.outfit],[hairGrid,'.outfit-card',op.hair]])panel.querySelectorAll(selector).forEach(c=>{const on=c.dataset.id===id;c.classList.toggle('selected',on);c.setAttribute('aria-pressed',String(on));});
-      detailsPanel.querySelectorAll('.detail-chip').forEach(c=>{const on=op.details.has(c.dataset.id);c.classList.toggle('active',on);c.setAttribute('aria-pressed',String(on));});
+      detailsPanel.querySelectorAll('.detail-chip').forEach(c=>{const on=detalleActivo(c.dataset.id,op.details);c.classList.toggle('active',on);c.setAttribute('aria-pressed',String(on));});
       pintarValores();
     }
     destinoSelect.addEventListener('change',()=>{destinoAjuste=destinoSelect.value;refrescarDestino();pintarPreview();});
