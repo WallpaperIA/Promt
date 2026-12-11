@@ -1028,9 +1028,9 @@ Después: `npm run build:catalog && npm run verify && npm run seed`.
   arriba con scroll tiene que descontar `altoPegado()`, no el alto entero.
   En pantallas bajas con el diseño de celular (`max-height:500px`: celular
   acostado o notebook con zoom de 175 % o más) ni la barra ni los filtros
-  quedan pegados, la barra de copiar va en una línea y el botón de volver
-  arriba se esconde mientras ella está: lo fijo tapaba hasta el 69 % del
-  alto. `altoPegado()` mira si de verdad están pegadas (27/11/2026).
+  quedan pegados y la barra de copiar va en una línea: lo fijo tapaba hasta
+  el 69 % del alto. `altoPegado()` mira si de verdad están pegadas
+  (27/11/2026).
 - **Portada** (`#lp-section`): texto y una foto de ejemplo grande, sin
   recortar, con hasta 4 chicas debajo. Si no hay fotos la columna se va
   (`.sin-fotos`). Se puede ocultar y se recuerda en `wp_lp_collapsed_v1`.
@@ -1069,6 +1069,10 @@ Después: `npm run build:catalog && npm run verify && npm run seed`.
   recién después mide; sólo toca el DOM si cambia algo. Hasta el 17/10/2026
   medía la página entera antes de decidir y era lo que más JS gastaba al
   cargar, también en escritorio.
+- **Volver arriba** (`#scroll-top`, sólo bajo 1100px): aparece al subir y
+  se va al bajar (12 px de margen contra el parpadeo), y no se muestra con
+  la barra de copiar a la vista. Fijo en la esquina tapaba la Favorita de la
+  fila de abajo y el texto del pie (11/12/2026).
 - **Ayuda**: la sección "Antes de empezar" (`#ayuda-prompts`) y el diálogo
   "¿Dónde lo pego?", que el aviso de Copiado ofrece sólo en la primera
   copia de cada visita.
@@ -1080,6 +1084,18 @@ Después: `npm run build:catalog && npm run verify && npm run seed`.
 - **Para quién** (Solo / Dúo / Trío) va separado de **Ajustar el prompt**
   (Estilo, Prenda, Formato, Extras, Editar). Abrir un ajuste ya no esconde el
   campo del nombre, y cada botón dice qué hay elegido.
+- **Extras en grupos plegables** (11/12/2026): cada `group` de `DETAILS` es
+  un `<details class="detail-group">` con el mismo `name` por escena, así que
+  se abren de a uno; el título dice qué tiene elegido (`pintarExtras()`, que
+  también marca los chips). Abiertos todos eran 78 opciones y ~5.500 px en
+  un celular; cerrados, ~670. Al abrir uno debajo de otro largo, el título
+  tocado se deja donde estaba el dedo, sin animación.
+- **Fichas de peinados, fondos y accesorios** (`.styling-list`): dos columnas
+  como mínimo, con la referencia arriba (4:3, recortada desde arriba para
+  no cortar la cabeza). Sin foto, una franja baja con el icono.
+- **En el celular** (≤520px) el nombre de la escena y, abierta, sus
+  etiquetas usan hasta dos líneas en vez de cortarse; en Prenda, Tipo y Tela
+  van lado a lado («Todos» / «Todas») y la lista crece a `min(62dvh,560px)`.
 - **"Vas a copiar"** (`.det-resumen`): junto a Copiar, una línea con lo
   elegido (modo, estilo, formato, prenda, peinado, extras, texto editado).
   Lee el mismo estado que `textoFinal()`; nunca muestra los nombres.

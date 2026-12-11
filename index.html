@@ -1095,8 +1095,14 @@
   .del-btn:hover { color:var(--danger); background:var(--danger-lo); }
   .del-btn { display:none; }
   .section.open .del-btn { display:flex; }
-  /* El nombre puede truncarse; el área para tocar Favorita no se achica. */
-  @media(max-width:520px){ .sec-head { gap:8px; padding-right:6px; } }
+  /* El área para tocar Favorita no se achica. En un celular el nombre baja a
+     una segunda línea en vez de cortarse: con la escena abierta comparte la
+     fila con la flecha, Favorita y Ocultar, y «Recostada Macramé…» quedaba
+     en 141 px. Abierta, las etiquetas también pueden ocupar dos líneas. */
+  @media(max-width:520px){
+    .sec-head { gap:8px; padding-right:6px; }
+    .sec-name, .section.open .sec-sub { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow-wrap:break-word; }
+  }
   @media(hover:hover){
     .fav-star:not(.on) { opacity:0; }
     .section:hover .fav-star, .section.open .fav-star, .fav-star:focus-visible { opacity:1; }
@@ -1471,7 +1477,15 @@
   .outfit-facets label { display:grid; gap:5px; min-width:0; color:var(--muted); font-size:12px; }
   .outfit-facets select { width:100%; min-width:0; min-height:44px; padding:8px; border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--text); font:inherit; font-size:13px; }
   .outfit-facets select:focus-visible, .outfit-reset:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  @media(max-width:480px){ .outfit-facets { grid-template-columns:minmax(0,1fr); } }
+  /* Tipo y Tela van lado a lado también en un celular. Uno debajo del otro,
+     con el buscador encima, sumaban ~260 px antes de la primera prenda; la
+     lista gana ese alto. El menú abierto muestra los nombres completos. */
+  @media(max-width:1099px){
+    .outfit-facets { gap:8px; }
+    .outfit-facets select { padding:8px 6px; text-overflow:ellipsis; }
+    .outfit-tools { margin-bottom:10px; }
+    .outfit-panel > .outfit-list { max-height:min(62dvh,560px); }
+  }
   .outfit-filter-summary { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; font-size:12px; color:var(--muted); }
   .outfit-reset { min-height:44px; padding:6px 10px; border:0; border-radius:8px; background:var(--surface); color:var(--text-2); font:inherit; cursor:pointer; }
   .outfit-reset[hidden] { display:none; }
@@ -1480,18 +1494,34 @@
   .mods-search:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .mods-empty { font-size:13.5px; color:var(--text-2); }
   .mods-empty[hidden] { display:none; }
-  .styling-list { display:grid; grid-template-columns:minmax(0,1fr); gap:7px; }
-  .styling-option, .details-panel .styling-option { display:flex; align-items:center; gap:12px; width:100%; min-height:78px; height:auto; padding:8px 10px; border-radius:11px; white-space:normal; text-align:left; }
+  /* Peinados, fondos y accesorios: fichas con la referencia arriba, en dos
+     columnas como mínimo. En una sola, con la foto de 64 px al costado, cada
+     opción era una fila de 85 px y la foto casi no se veía. Sin foto, la
+     ficha lleva una franja baja con el icono en vez de un cuadro vacío. */
+  .styling-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(150px,calc(50% - 4px)),1fr)); gap:8px; }
+  .styling-option, .details-panel .styling-option { display:flex; flex-direction:column; align-items:stretch; gap:8px; width:100%; min-height:0; height:auto; padding:6px 6px 10px; border-radius:12px; white-space:normal; text-align:left; }
   .styling-option[hidden] { display:none; }
-  .styling-thumb { display:grid; place-items:center; flex:none; width:64px; height:64px; overflow:hidden; border-radius:9px; background:var(--accent-lo); color:var(--accent); }
-  .styling-thumb img { display:block; width:100%; height:100%; object-fit:contain; background:#fff; }
-  .styling-copy { display:block; min-width:0; }
-  .styling-copy > span { display:block; padding-right:0; overflow-wrap:anywhere; }
+  .styling-thumb { display:grid; place-items:center; flex:none; width:100%; aspect-ratio:4/3; overflow:hidden; border-radius:8px; background:var(--accent-lo); color:var(--accent); }
+  .styling-thumb.sin-foto { aspect-ratio:auto; height:36px; }
+  .styling-thumb img { display:block; width:100%; height:100%; object-fit:cover; object-position:center top; background:#fff; }
+  .styling-copy { display:block; min-width:0; padding:0 4px; }
+  .styling-copy > span { display:block; padding-right:0; overflow-wrap:break-word; }
+  .styling-copy > .outfit-card-desc { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
   .style-card.locked, .outfit-card.locked { opacity:.5; }
   .style-card.locked .lock-mark, .outfit-card.locked .lock-mark { position:absolute; top:9px; right:9px; width:12px; height:12px; color:var(--muted); }
 
-  .detail-group-label { font-size:var(--label-size); font-weight:600; color:var(--text-2); margin:var(--space-2) 0 var(--space-1); }
-  .detail-group-label:first-child { margin-top:0; }
+  /* Extras: cada grupo plegado muestra su nombre y lo que tiene elegido. */
+  .detail-group + .detail-group { border-top:1px solid var(--border); }
+  .detail-group-label { display:flex; align-items:center; gap:10px; min-height:48px; padding:4px 2px; list-style:none; cursor:pointer; user-select:none; -webkit-user-select:none; font-size:var(--label-size); font-weight:600; color:var(--text-2); }
+  .detail-group-label::-webkit-details-marker { display:none; }
+  .detail-group-label:hover, .detail-group[open] > .detail-group-label { color:var(--text); }
+  .detail-group-label:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:8px; }
+  .detail-group-titulo { flex:none; }
+  .detail-group-elegidos { flex:1; min-width:0; text-align:right; color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .detail-group-label > .i { flex:none; width:16px; height:16px; color:var(--muted2); transition:transform .18s; }
+  .detail-group[open] > .detail-group-label > .i { transform:rotate(180deg); }
+  .detail-group > .detail-chips, .detail-group > .styling-list { padding:4px 0 16px; }
+  .detail-group-nota { margin:0 0 10px; font-size:12.5px; line-height:1.45; }
   .detail-chips { display:flex; flex-wrap:wrap; gap:6px; }
   .detail-chip {
     display:inline-flex; align-items:center; height:var(--control-h); padding:0 13px;
@@ -1773,7 +1803,9 @@
     .copia-movil-boton { display:inline-flex; align-items:center; justify-content:center; gap:8px; flex-shrink:0; min-height:48px; padding:8px 16px; border:1px solid var(--accent-bd); border-radius:var(--r-sm); background:var(--accent); color:var(--bg); font:700 14px var(--fuente); cursor:pointer; }
     .copia-movil-boton:focus-visible { outline:2px solid var(--text); outline-offset:3px; }
     body.con-copia-movil .pie { padding-bottom:calc(90px + env(safe-area-inset-bottom)); }
-    body.con-copia-movil #scroll-top { bottom:calc(100px + env(safe-area-inset-bottom)); }
+    /* Encima de la barra de copiar tapaba Favorita y la esquina de las
+       opciones de la escena. Con la barra a la vista no se muestra. */
+    body.con-copia-movil #scroll-top { display:none; }
     /* Con la barra de copiar a la vista, el aviso va en una sola fila pegado
        a ella. Centrado y envuelto en tres líneas (con "¿Dónde lo pego?")
        medía ~150 px y tapaba Para quién, que suele quedar justo encima. */
@@ -1870,9 +1902,6 @@
   @media (max-width:1099px) and (max-height:500px){
     .appbar, .lista-cab { position:relative; top:auto; }
     .copia-movil-opciones { display:none; }
-    /* Con la barra de copiar a la vista, el botón de volver arriba tapaba
-       la esquina de Copiar o de Agregar en una pantalla tan baja. */
-    body.con-copia-movil #scroll-top { display:none; }
   }
   .toast-ayuda { min-height:44px; padding:8px 12px; border:1px solid var(--border-h); border-radius:var(--r-sm); background:var(--surface); color:var(--text); font:600 13px var(--fuente); cursor:pointer; }
 </style>
@@ -2842,7 +2871,7 @@ function referenciaEstilismo(opcion,tipo){
   const ruta=opcion.reference;
   if(typeof ruta==='string'&&/^assets\/(?:peinados|accesorios|fondos)\/[a-z0-9-]+\.webp$/.test(ruta)){
     const foto=document.createElement('img');foto.src=ruta;foto.alt='Referencia de '+opcion.name;foto.loading='lazy';foto.decoding='async';foto.width=64;foto.height=64;caja.append(foto);
-  }else{caja.innerHTML=icon(tipo==='hair'?'comb':'sparkle');caja.setAttribute('aria-hidden','true');}
+  }else{caja.innerHTML=icon(tipo==='hair'?'comb':'sparkle');caja.classList.add('sin-foto');caja.setAttribute('aria-hidden','true');}
   return caja;
 }
 function buscarOpcionesAjuste(panel,selector,nombre,filtrarExtra=null){
@@ -4202,9 +4231,17 @@ const KEY_ACCENT = 'wp_accent_v1';
 })();
 
 // ── Scroll to top ─────────────────────────────────────────
+// Aparece al subir y se va al bajar. Fijo en la esquina tapaba la Favorita
+// de la fila de abajo y el texto del pie mientras se recorría la lista; quien
+// quiere volver arriba ya está subiendo. 12 px de margen evitan el parpadeo.
 const scrollTopBtn=document.getElementById('scroll-top');
+let scrollTopY=window.scrollY;
 window.addEventListener('scroll',()=>{
-  scrollTopBtn.classList.toggle('visible',window.scrollY>300);
+  const y=window.scrollY, paso=y-scrollTopY;
+  if(y<=300) scrollTopBtn.classList.remove('visible');
+  else if(Math.abs(paso)<12) return;
+  else scrollTopBtn.classList.toggle('visible',paso<0);
+  scrollTopY=y;
 },{ passive:true });
 scrollTopBtn.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
 // La marca lleva arriba, sin dejar un "#" en la dirección.
@@ -6084,8 +6121,10 @@ function buildSection(cat, idx, estado){
         }
         select.value=''; etiqueta.append(titulo,select);facetas.appendChild(etiqueta);return select;
       }
-      const filtroTipo=crearFiltro('Tipo','Todos los tipos',TIPOS_PRENDA,id=>o=>o.family===id);
-      const filtroTela=crearFiltro('Tela','Todas las telas',TELAS_PRENDA,id=>o=>o.fabrics?.includes(id));
+      // El título ya dice Tipo o Tela: «Todos los tipos» no entraba en media
+      // fila de un celular.
+      const filtroTipo=crearFiltro('Tipo','Todos',TIPOS_PRENDA,id=>o=>o.family===id);
+      const filtroTela=crearFiltro('Tela','Todas',TELAS_PRENDA,id=>o=>o.fabrics?.includes(id));
       const estadoFiltros=document.createElement('div');estadoFiltros.className='outfit-filter-summary';
       const cuentaOpciones=document.createElement('span');cuentaOpciones.setAttribute('role','status');
       const limpiarFiltros=document.createElement('button');limpiarFiltros.type='button';limpiarFiltros.className='outfit-reset';limpiarFiltros.textContent='Limpiar filtros';limpiarFiltros.hidden=true;
@@ -6289,13 +6328,50 @@ function buildSection(cat, idx, estado){
       }
     }
 
+    // Marca los extras elegidos y escribe en cada grupo plegado cuáles lleva:
+    // con el grupo cerrado se sigue viendo qué tiene la escena.
+    function pintarExtras(ids=opcionesDestino().details){
+      detailsPanel.querySelectorAll('.detail-chip').forEach(c=>{
+        const on=detalleActivo(c.dataset.id,ids);
+        c.classList.toggle('active', on);
+        c.setAttribute('aria-pressed', String(on));
+      });
+      detailsPanel.querySelectorAll('.detail-group').forEach(g=>{
+        const texto=[...g.querySelectorAll('.detail-chip')].filter(c=>c.classList.contains('active')&&c.dataset.id!=='bg-original').map(c=>c.dataset.nombre).join(', ');
+        const resumen=g.querySelector('.detail-group-elegidos');
+        if(resumen.textContent!==texto) resumen.textContent=texto;
+      });
+    }
+
     const prepararExtras=prepararPanelUnaVez(()=>{
-      // Group chips by group label
+      // Cada grupo se pliega y se abre de a uno (mismo name). Abiertos todos
+      // eran 78 opciones y ~5.500 px en un celular, siete pantallas.
       const _detailGroups=[...new Set(DETAILS.map(d=>d.group))];
-      const notaAccesorios=document.createElement('p');notaAccesorios.className='mods-empty';notaAccesorios.textContent='Accesorios: elegí uno por tipo y combiná distintos tipos. Sin selección se conservan los de la escena; las opciones «Sin…» los retiran.';detailsPanel.append(notaAccesorios);
       _detailGroups.forEach(grp=>{
-        const lbl=document.createElement('div'); lbl.className='detail-group-label'; lbl.textContent=grp;
-        detailsPanel.appendChild(lbl);
+        const grupo=document.createElement('details'); grupo.className='detail-group'; grupo.setAttribute('name','extras-'+cat.id);
+        const lbl=document.createElement('summary'); lbl.className='detail-group-label';
+        const titulo=document.createElement('span'); titulo.className='detail-group-titulo'; titulo.textContent=grp;
+        const elegidos=document.createElement('span'); elegidos.className='detail-group-elegidos';
+        lbl.append(titulo,elegidos,iconoNodo('chevron'));
+        grupo.appendChild(lbl);
+        // Al abrir uno se cierra el anterior; si era largo y estaba arriba,
+        // el título tocado subía fuera de la pantalla. Se lo deja donde
+        // estaba el dedo, sin animación (en celular la página entera tiene
+        // scroll suave y recorría hasta 2.000 px).
+        let yAntes=null;
+        lbl.addEventListener('click',()=>{ yAntes=lbl.getBoundingClientRect().top; });
+        grupo.addEventListener('toggle',()=>{
+          const antes=yAntes; yAntes=null;
+          if(!grupo.open||antes===null) return;
+          const paso=lbl.getBoundingClientRect().top-antes;
+          if(Math.abs(paso)<2) return;
+          let caja=grupo.parentElement;
+          while(caja&&caja!==document.body&&!(/(auto|scroll)/.test(getComputedStyle(caja).overflowY)&&caja.scrollHeight>caja.clientHeight)) caja=caja.parentElement;
+          (caja&&caja!==document.body?caja:window).scrollBy({top:paso,behavior:'instant'});
+        });
+        if(DETAILS.some(d=>d.group===grp&&d.accessorySlot)){
+          const nota=document.createElement('p');nota.className='mods-empty detail-group-nota';nota.textContent='Uno por tipo; podés combinar tipos. Sin elegir se conservan los de la escena y «Sin…» los retira.';grupo.appendChild(nota);
+        }
         const row=document.createElement('div'); row.className=(grp==='Fondo'||DETAILS.some(d=>d.group===grp&&d.accessorySlot))?'styling-list':'detail-chips';
         const opciones=DETAILS.filter(d=>d.group===grp);
         // Original retira sólo el fondo elegido. No es otro ajuste guardado
@@ -6304,7 +6380,7 @@ function buildSection(cat, idx, estado){
         opciones.forEach(d=>{
           const chip=document.createElement('div');
           chip.className='detail-chip'+((d.accessorySlot||d.group==='Fondo')?' styling-option':'')+(detalleActivo(d.id)?' active':'');
-          chip.dataset.id=d.id;
+          chip.dataset.id=d.id; chip.dataset.nombre=d.name;
           if(d.accessorySlot||d.group==='Fondo'){
             const texto=document.createElement('span');texto.className='styling-copy';
             texto.innerHTML='<span class="outfit-card-name">'+_esc(d.name)+'</span><span class="outfit-card-desc">'+_esc(d.desc)+'</span>';
@@ -6335,18 +6411,15 @@ function buildSection(cat, idx, estado){
             guardarPersonas();
             // Repintar todo el panel: al desmarcar por exclusividad cambia el
             // estado de chips que no son el que se tocó.
-            detailsPanel.querySelectorAll('.detail-chip').forEach(c=>{
-              const on=detalleActivo(c.dataset.id);
-              c.classList.toggle('active', on);
-              c.setAttribute('aria-pressed', String(on));
-            });
+            pintarExtras();
             localStorage.setItem(KEY_DETAILS, JSON.stringify([...activeDetailIds]));
             updateDetailsBadge(); pintarValores(); pintarPreview();
             showToast(d.id==='bg-original'?'Fondo original':(opcionesDestino().details.has(d.id)?'Sumado: ':'Quitado: ')+d.name,'ct','sparkle');
           });
           row.appendChild(chip);
         });
-        detailsPanel.appendChild(row);
+        grupo.appendChild(row);
+        detailsPanel.appendChild(grupo);
       });
       const clearBtn=document.createElement('button'); clearBtn.className='detail-clear-btn'; clearBtn.textContent='Limpiar todo';
       clearBtn.addEventListener('click',()=>{
@@ -6357,6 +6430,7 @@ function buildSection(cat, idx, estado){
         guardarPersonas();refrescarDestino();updateDetailsBadge();pintarPreview();showToast('Extras limpiados','ct','sparkle');
       });
       detailsPanel.appendChild(clearBtn);
+      pintarExtras();
     });
 
     // Ajustes: cada botón abre o cierra su panel debajo, sin tocar el campo
@@ -6440,7 +6514,7 @@ function buildSection(cat, idx, estado){
       if(!listo)return;
       pintarDestino();const op=opcionesDestino();
       for(const [panel,selector,id] of [[outfitGrid,'.outfit-card',op.outfit],[hairGrid,'.outfit-card',op.hair]])panel.querySelectorAll(selector).forEach(c=>{const on=c.dataset.id===id;c.classList.toggle('selected',on);c.setAttribute('aria-pressed',String(on));});
-      detailsPanel.querySelectorAll('.detail-chip').forEach(c=>{const on=detalleActivo(c.dataset.id,op.details);c.classList.toggle('active',on);c.setAttribute('aria-pressed',String(on));});
+      pintarExtras(op.details);
       pintarValores();
     }
     destinoSelect.addEventListener('change',()=>{destinoAjuste=destinoSelect.value;refrescarDestino();pintarPreview();});
