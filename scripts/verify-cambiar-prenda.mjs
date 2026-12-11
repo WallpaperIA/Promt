@@ -16,8 +16,9 @@ let casos = 0;
 function probar(nombre, fn) { fn(); casos++; console.log('OK ' + nombre); }
 
 // Las prendas tal como las arma la página: archivo, filtros y una del panel.
-function pagina() {
-  const ctx = vm.createContext({ document: {}, _canAccessTier: () => true, KEY_PRENDA_PERSONAL: 'k', localStorage: { getItem: () => 'Camiseta azul de algodón' } });
+// plan: si la cuenta tiene Full; texto: lo guardado en «Mi prenda».
+function pagina({ plan = true, texto = 'Camiseta azul de algodón' } = {}) {
+  const ctx = vm.createContext({ document: {}, _canAccessTier: () => plan, KEY_PRENDA_PERSONAL: 'k', localStorage: { getItem: () => texto } });
   vm.runInContext(leer('data/catalog.js'), ctx);
   vm.runInContext(leer('data/modificadores.js'), ctx);
   vm.runInContext(leer('data/prendas-filtros.js'), ctx);
@@ -33,9 +34,14 @@ function pagina() {
 const app = pagina();
 const OUTFITS = JSON.parse(vm.runInContext('JSON.stringify(OUTFITS)', app));
 const descripcion = (p) => vm.runInContext('descripcionDePrenda(' + JSON.stringify(p) + ')', app);
+// Lo que recibe la ventana: «Mi prenda» resuelta con el texto de la cuenta.
+const paraCambiar = (ctx) => JSON.parse(vm.runInContext('JSON.stringify(prendasParaCambiar())', ctx));
+const enCambiar = paraCambiar(app);
+const miPrenda = (opciones) => paraCambiar(pagina(opciones)).find((o) => o.id === 'custom-outfit');
 
 probar('cada prenda ofrecida da un texto limpio: inicio, prenda y final, sin restos de su nota', () => {
-  const aptas = OUTFITS.filter(aptaParaCambiar);
+  const aptas = enCambiar.filter(aptaParaCambiar);
+  assert.ok(aptas.some((p) => p.id === 'custom-outfit'), 'Incluida «Mi prenda»');
   assert.ok(aptas.length >= 70, 'Se ofrecen ' + aptas.length);
   for (const p of aptas) {
     const t = textoCambiarPrenda(descripcion(p));
@@ -61,15 +67,36 @@ probar('una persona: la cambia por orden de izquierda a derecha y deja la ropa d
   assert.equal(prendaEnFrase('An oversized shirt...  '), 'an oversized shirt');
 });
 
-probar('quedan fuera «Sin ropa», «Mi prenda», Original y las transparentes, de malla o de tul', () => {
-  const fuera = OUTFITS.filter((o) => !aptaParaCambiar(o)).map((o) => o.id);
-  for (const id of ['none', 'nothing', 'custom-outfit', 'sheer-camisola', 'sheer-bodysuit', 'soft-mesh-camisole', 'square-neck-microtulle-bodysuit', 'plumetis-tulle-minidress']) {
+probar('quedan fuera Original y las transparentes, de malla o de tul; «Sin ropa» ya no existe', () => {
+  assert.ok(!OUTFITS.some((o) => o.id === 'nothing'), '«Sin ropa» se retiró del sitio (11/12/2026)');
+  const fuera = enCambiar.filter((o) => !aptaParaCambiar(o)).map((o) => o.id);
+  for (const id of ['none', 'sheer-camisola', 'sheer-bodysuit', 'soft-mesh-camisole', 'square-neck-microtulle-bodysuit', 'plumetis-tulle-minidress']) {
     assert.ok(fuera.includes(id), id);
   }
-  for (const id of ['slip-dress', 'tank-white', 'crop-white', 'denim-shorts', 'linen-wrap-dress']) assert.ok(!fuera.includes(id), id);
-  for (const o of OUTFITS.filter(aptaParaCambiar)) assert.doesNotMatch(o.instruction, /\b(sheer|see-through|transparent|translucent|mesh|tulle|nude|naked)\b/i, o.id);
+  for (const id of ['slip-dress', 'tank-white', 'crop-white', 'denim-shorts', 'linen-wrap-dress', 'custom-outfit']) assert.ok(!fuera.includes(id), id);
+  for (const o of enCambiar.filter(aptaParaCambiar)) assert.doesNotMatch(o.instruction, /\b(sheer|see-through|transparent|translucent|mesh|tulle|nude|naked)\b/i, o.id);
   // Una del panel con esas palabras tampoco entra.
   assert.equal(aptaParaCambiar({ id: 'x', tier: 'free', instruction: 'Replace only the clothing of every adult character with a see-through dress.' }), false);
+});
+
+probar('«Mi prenda» entra con el texto de la cuenta, revisado con la misma regla', () => {
+  const mia = enCambiar.find((o) => o.id === 'custom-outfit');
+  assert.equal(mia.desc, 'Camiseta azul de algodón', 'La tarjeta muestra el texto propio');
+  assert.equal(textoCambiarPrenda(descripcion(mia)), INICIO_TODAS + 'camiseta azul de algodón. ' + FIN);
+  assert.equal(textoCambiarPrenda(descripcion(mia), '0'), 'Replace only the clothing of the first adult character from the left in this image with camiseta azul de algodón. Keep the clothing of everyone else unchanged. ' + FIN);
+  assert.ok(miPrenda({ texto: 'x'.repeat(200) }).desc.length <= 90, 'Un texto largo se acorta en la tarjeta');
+  // Sin Full o sin texto guardado no aparece, igual que en las escenas.
+  for (const opciones of [{ plan: false, texto: 'Polera normal' }, { texto: '' }, { texto: '   ' }, { texto: 'x'.repeat(2001) }]) {
+    assert.equal(aptaParaCambiar(miPrenda(opciones)), false, JSON.stringify(opciones).slice(0, 60));
+  }
+  // El texto libre pasa por la regla de las transparentes, también en castellano.
+  for (const texto of ['Polera normal', 'red cotton t-shirt', 'Remera blanca de algodón', 'tulip skirt', 'camisa de lino']) {
+    assert.equal(aptaParaCambiar(miPrenda({ texto })), true, texto);
+  }
+  for (const texto of ['Body transparente de encaje', 'camiseta traslúcida', 'TOP DE MALLA', 'falda de tul', 'semi-transparent blouse',
+    'semitransparent shirt', 'sheer robe', 'see-through dress', 'fishnet top', 'toda desnuda', 'sin ropa', 'naked']) {
+    assert.equal(aptaParaCambiar(miPrenda({ texto })), false, texto);
+  }
 });
 
 probar('el candado es el del plan, en las mismas secciones que el panel Prenda', () => {
@@ -95,6 +122,7 @@ probar('la ventana no copia sin prenda, ni una bloqueada o que ya no está', () 
   assert.match(fuente, /if \(bloqueada\) \{ ctx\.bloqueada\(prenda\); return; \}/);
   // Abierta desde una escena con una prenda que acá no se ofrece: ninguna elegida.
   assert.match(fuente, /elegida = pedida && aptaParaCambiar\(pedida\) && ctx\.puede\(pedida\.tier\) \? pedida : null;/);
+  assert.match(fuente, /dejaVerElCuerpo\(pedida\)/, 'Dice por qué no entra una transparente');
 });
 
 probar('se abre desde Ajustes y desde cada escena, y se baja sólo al abrirla', () => {
@@ -103,6 +131,7 @@ probar('se abre desde Ajustes y desde cada escena, y se baja sólo al abrirla', 
   assert.match(html, /#apply-all-btn, #cambiar-prenda-btn, #panel-admin-btn/, 'Cierra Ajustes al tocarlo');
   assert.match(html, /resumenCambiar\.addEventListener\('click',\(\)=>abrirCambiarPrenda\(\{\s*prenda:opcionesDestino\(\)\.outfit,\s*persona:modoActual!=='solo'&&destinoAjuste!=='all'\?destinoAjuste:'todas',/);
   assert.ok(html.includes("import(new URL('assets/cambiar-prenda.js', document.baseURI).href)"));
+  assert.match(html, /outfits:prendasParaCambiar,/, 'La ventana recibe «Mi prenda» resuelta');
   assert.ok(!/<script[^>]+cambiar-prenda/.test(html));
 });
 

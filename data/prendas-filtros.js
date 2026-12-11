@@ -90,10 +90,6 @@ globalThis.WP_PRENDAS_FILTROS = {
       "gasa-voile"
     ]
   },
-  "nothing": {
-    "family": "otros",
-    "fabrics": []
-  },
   "hoodie-oversize": {
     "family": "otros",
     "fabrics": [

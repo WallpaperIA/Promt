@@ -558,7 +558,10 @@ No se modifica el original ni se afirma que esos estilos ya fueron probados
 en una IA. `verify-modificadores.mjs` comprueba listas, VM, carga pública y sello.
 
 **Todos los estilos y prendas se pueden combinar con cualquier escena**
-(pedido del dueño, 20/10/2026), incluidas Hot e Íntimo y Sin Ropa.
+(pedido del dueño, 20/10/2026), incluidas Hot e Íntimo. **«Sin Ropa» se
+retiró** el 11/12/2026, también por pedido del dueño: su id `nothing` está en
+`PRENDAS_RETIRADAS`, así que una elección, favorita o combinación guardada
+con ella vuelve a Original y el panel no puede reusar el id.
 Se retiró la marca `revela` y los permisos de cada plan se mantienen.
 Cambiar de estilo conserva la prenda
 elegida. `estiloPara()` y `prendaPara()` sólo descartan IDs desconocidos o
@@ -646,11 +649,18 @@ y panel), `descripcionDePrenda()` y el mismo candado por plan. El texto es
 <prenda>. Preserve all adult identities, …`; para una sola persona, «the
 second adult character from the left … Keep the clothing of everyone else
 unchanged.».
-- No ofrece «Sin ropa», «Mi prenda» (texto libre) ni prendas cuya nota diga
-  sheer, see-through, transparent, translucent, mesh o tulle: el texto se
-  aplica sobre una foto que ya existe y puede ser de una persona real. La
-  ventana avisa que es para imágenes propias o hechas con Wallpaperia. Esas
-  prendas siguen disponibles dentro de las escenas.
+- No ofrece prendas cuya nota deje ver el cuerpo (sheer, see-through,
+  transparent, translucent, mesh, tulle y sus equivalentes en castellano:
+  `dejaVerElCuerpo()`): el texto se aplica sobre una foto que ya existe y
+  puede ser de una persona real. La ventana avisa que es para imágenes
+  propias o hechas con Wallpaperia, y si se abrió desde una escena con una
+  de esas prendas dice por qué no está. Siguen disponibles dentro de las
+  escenas.
+- **«Mi prenda» sí** (pedido del dueño, 11/12/2026: una polera común no
+  pasaba). `prendasParaCambiar()` la entrega resuelta con el texto de la
+  cuenta, sólo con Full y una descripción guardada, igual que
+  `obtenerPrenda()`; la tarjeta muestra ese texto. Pasa por la misma regla:
+  "Polera normal" entra, "body transparente" no.
 - No guarda ni mide nada. Lo prueba `verify-cambiar-prenda.mjs`.
 
 Las prendas activas describen su corte, tejido y caída sin imponer cobertura
@@ -766,7 +776,7 @@ se ve ahí. Para eso está `node scripts/verify-csp-navegador.mjs`, que abre
 | `verify-integridad.mjs` | el panel guarda en una sola llamada y el tope de versiones de la base vuelve como 409 |
 | `verify-integridad-db.mjs` | sólo en CI, con un Postgres desechable: arma la base desde `schema.sql`, prueba el rollback, los permisos y 20 conexiones contra el tope, y la tabla de prendas del panel |
 | `verify-estilismo.mjs` | peinados, accesorios por tipo y persona, fondos con luz y clima, Original exacto y referencias disponibles |
-| `verify-cambiar-prenda.mjs` | Cambiar prenda: texto limpio para cada prenda ofrecida, una persona o todas, qué queda fuera, candado por plan y que la página lo abra |
+| `verify-cambiar-prenda.mjs` | Cambiar prenda: texto limpio para cada prenda ofrecida, una persona o todas, qué queda fuera, «Mi prenda» con su texto, candado por plan y que la página lo abra |
 | `verify-prendas-panel.mjs` | prendas del panel: reglas, ids ocupados al día, endpoint sólo admin, candado por plan en el prompt copiado, JSON de Gemini, respaldo y vuelco al repo |
 | `verify-ejemplos.mjs` | subida con IDs acentuados, rutas vinculadas, miniaturas, optimizar originales, listado de la revisión automática y limpieza de fallos |
 | `verify-revision-fotos.mjs` | la revisión automática de fotos de la página: qué baja y sube, una vez por día, ni en celular ni en dos pestañas |

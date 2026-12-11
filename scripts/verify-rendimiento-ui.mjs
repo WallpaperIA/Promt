@@ -325,7 +325,7 @@ assert.equal(contar(ajustes),0,'Abrir la escena no construye opciones de paneles
 assert.equal(ajustes.outfitGrid.querySelectorAll('img').length,0,'No hay miniaturas antes de abrir Prenda');
 ajustes.botones.btnOutfit.click();
 const totalPrendas=ajustes.outfitGrid.querySelectorAll('.outfit-card').length;
-assert.equal(totalPrendas,87);
+assert.equal(totalPrendas,86,'Sin «Sin Ropa», retirada el 11/12/2026');
 assert.equal(ajustes.outfitGrid.tagName,'ul');
 assert.ok(ajustes.outfitGrid.querySelectorAll('.outfit-option').every(opcion=>opcion.tagName==='li'));
 assert.equal(ajustes.outfitPanel.querySelectorAll('.mods-search').length,1);
@@ -443,11 +443,12 @@ const ilustracion=vm.runInContext('STYLES.find(s=>s.medium==="illustration")',aj
 ajustes.styleGrid.querySelectorAll('.style-card').find(n=>n.getAttribute('aria-label')==='Estilo '+ilustracion.name).click();
 assert.equal(ajustes.outfitGrid.querySelector('.selected').dataset.id,ultimaPrenda,'Cambiar a ilustración conserva la prenda elegida');
 assert.ok(ajustes.outfitGrid.querySelectorAll('.outfit-card').every(n=>n.getAttribute('aria-disabled')!=='true'));
-const sinRopa=ajustes.outfitGrid.querySelectorAll('.outfit-card').find(n=>n.dataset.id==='nothing');
-sinRopa.click();assert.equal(ajustes.datos.get('outfit'),'nothing');
-assert.equal(sinRopa.getAttribute('aria-pressed'),'true','Sin Ropa se puede elegir con ilustración');
+const transparente=ajustes.outfitGrid.querySelectorAll('.outfit-card').find(n=>n.dataset.id==='sheer-bodysuit');
+transparente.click();assert.equal(ajustes.datos.get('outfit'),'sheer-bodysuit');
+assert.equal(transparente.getAttribute('aria-pressed'),'true','Una prenda Full transparente se puede elegir con ilustración');
+assert.ok(!ajustes.outfitGrid.querySelectorAll('.outfit-card').some(n=>n.dataset.id==='nothing'),'Sin Ropa ya no está');
 const fotografia=ajustes.styleGrid.querySelectorAll('.style-card').find(n=>n.getAttribute('aria-label')==='Estilo Playboy Editorial');
-fotografia.click();assert.equal(ajustes.outfitGrid.querySelector('.selected').dataset.id,'nothing');
+fotografia.click();assert.equal(ajustes.outfitGrid.querySelector('.selected').dataset.id,'sheer-bodysuit');
 const diferida=probarAjustes();diferida.botones.btnStyle.click();
 diferida.styleGrid.querySelectorAll('.style-card').find(n=>n.getAttribute('aria-label')==='Estilo '+ilustracion.name).click();
 assert.equal(diferida.outfitGrid.children.length,0);
@@ -472,7 +473,7 @@ const retirada=probarAjustes(true,'tulle-panel-bodysuit');retirada.botones.btnOu
 assert.equal(retirada.outfitGrid.querySelector('.selected').dataset.id,'none','El selector muestra Original si la prenda guardada se retiró');
 console.log('OK ajustes a pedido: 0 opciones iniciales, todas disponibles, sin duplicados, prendas conservadas con ilustración y candados por plan');
 for(const tier of ['casual','editorial','hot','xxx']){
-  const escena=probarAjustes(true,'nothing',tier);
+  const escena=probarAjustes(true,'sheer-bodysuit',tier);
   escena.botones.btnStyle.click();escena.botones.btnOutfit.click();
   const estilos=vm.runInContext('STYLES',escena.ctx);
   assert.equal(escena.styleGrid.querySelectorAll('.style-card').length,estilos.length,'Todos los estilos visibles en '+tier);
@@ -481,7 +482,7 @@ for(const tier of ['casual','editorial','hot','xxx']){
     escena.styleGrid.querySelectorAll('.style-card').find(n=>n.getAttribute('aria-label')==='Estilo '+estilo.name).click();
     assert.equal(escena.datos.get('style'),estilo.id);
     assert.equal(vm.runInContext('estiloPara(cat,currentStyleId)',escena.ctx),estilo.id);
-    assert.equal(escena.outfitGrid.querySelector('.selected').dataset.id,'nothing');
+    assert.equal(escena.outfitGrid.querySelector('.selected').dataset.id,'sheer-bodysuit');
   }
 }
 console.log('OK todos los estilos y prendas disponibles en Casual, Editorial, Hot e Íntimo, sin sustituir la selección');

@@ -39,8 +39,9 @@ abrirlos por primera vez: se comprueba que no haya tarjetas al abrir la
 escena, que sigan disponibles las 141 opciones, que no se dupliquen al
 reabrir y que se conserven las elecciones y los candados por plan.
 Todos los estilos y prendas están disponibles en Casual, Editorial, Hot e
-Íntimo. Cambiar de estilo conserva la prenda, incluso Sin Ropa, antes y
-después de abrir su panel.
+Íntimo. Cambiar de estilo conserva la prenda, incluso una Full
+transparente, antes y después de abrir su panel. «Sin Ropa» se retiró el
+11/12/2026 y ya no aparece.
 El orden por foto evalúa cada permiso una sola vez por dibujo, sin cambiar
 las reglas de acceso.
 

@@ -8,21 +8,33 @@
 // imágenes: arma el texto con la descripción pública de la prenda.
 //
 // A diferencia de una escena, el texto se aplica sobre una foto que ya
-// existe y que podría ser de una persona real. Por eso acá no aparecen «Sin
-// ropa», las prendas transparentes, de malla o de tul, ni «Mi prenda» (texto
-// libre): siguen disponibles en las escenas, donde la persona la crea el
-// generador.
+// existe y que podría ser de una persona real. Por eso acá no aparecen las
+// prendas transparentes, de malla o de tul: siguen disponibles en las
+// escenas, donde la persona la crea el generador. «Mi prenda» sí (pedido del
+// dueño, 11/12/2026: una polera común no pasaba), con su texto revisado con
+// la misma regla. «Sin ropa» ya no existe en el sitio.
 
 export const INICIO_TODAS = 'Replace only the clothing of every adult character in this image with ';
 export const FIN = 'Preserve all adult identities, original poses, hand positions, expressions, background, lighting and framing.';
 const ORDINALES = ['first', 'second', 'third'];
-const NO_APTA = /\b(sheer|see-through|transparent|translucent|mesh|tulle|microtulle|nude|naked|completely bare|bare skin)\b/i;
+// Prendas que dejan ver el cuerpo, o desnudez. «Mi prenda» es texto libre y
+// puede venir en castellano: van las dos lenguas.
+const NO_APTA = /\b(?:(?:semi-?)?(?:sheer|transparent|translucent|transparentes?|trasl[uú]cid[ao]s?|transl[uú]cid[ao]s?)|see-through|mesh|fishnet|tulle|microtulle|nude|naked|topless|unclothed|undressed|completely bare|bare skin|without (?:any )?cloth(?:es|ing)|mallas?|rejillas?|tul(?:es)?|microtul|desnud[ao]s?|sin ropa|sin nada)\b/i;
 const PLANES = { free: 'Free', premium: 'Premium', full: 'Full' };
 
-/** Si la prenda se ofrece en Cambiar prenda (ver arriba por qué no todas). */
+/** Si la nota de la prenda deja ver el cuerpo (ver arriba por qué no va). */
+export function dejaVerElCuerpo(prenda) {
+  return NO_APTA.test(String(prenda?.instruction || ''));
+}
+
+/**
+ * Si la prenda se ofrece en Cambiar prenda. «Mi prenda» llega ya resuelta
+ * con el texto de la cuenta (prendasParaCambiar() de la página); sin texto o
+ * sin plan no tiene nota y queda fuera, como Original.
+ */
 export function aptaParaCambiar(prenda) {
   return !!prenda && typeof prenda.instruction === 'string' && !!prenda.instruction.trim()
-    && !prenda.personal && prenda.id !== 'none' && prenda.id !== 'nothing' && !NO_APTA.test(prenda.instruction);
+    && prenda.id !== 'none' && !dejaVerElCuerpo(prenda);
 }
 
 /** La descripción de la prenda lista para ir después de "with". */
@@ -96,7 +108,7 @@ export function montarCambiarPrenda(ctx) {
     + '<p class="mods-empty" id="cp-vacio" role="status" hidden>No encontramos prendas con esa búsqueda.</p>'
     + '<p class="cp-etiqueta">Texto para copiar</p>'
     + '<pre class="cp-texto" id="cp-texto" aria-live="polite"></pre>'
-    + '<p class="cp-aviso">Usalo con imágenes hechas con Wallpaperia o tuyas, nunca con fotos de otras personas sin su permiso. «Sin ropa», las prendas transparentes y «Mi prenda» se usan sólo dentro de las escenas.</p>'
+    + '<p class="cp-aviso">Usalo con imágenes hechas con Wallpaperia o tuyas, nunca con fotos de otras personas sin su permiso. Las prendas transparentes, de malla o de tul se usan sólo dentro de las escenas.</p>'
     + '</div>'
     + '<div class="aa-footer">'
     + '<span class="aa-count" id="cp-estado"></span>'
@@ -221,7 +233,11 @@ export function montarCambiarPrenda(ctx) {
       // otra que haya quedado de antes: se copiaría algo que no se eligió.
       const pedida = ctx.outfits().find((o) => o.id === opciones.prenda);
       elegida = pedida && aptaParaCambiar(pedida) && ctx.puede(pedida.tier) ? pedida : null;
-      if (!elegida) aviso = 'La prenda de la escena no está acá: elegí otra.';
+      if (!elegida) {
+        aviso = pedida && dejaVerElCuerpo(pedida)
+          ? 'Las prendas transparentes, de malla o de tul no se usan acá: elegí otra.'
+          : 'La prenda de la escena no está acá: elegí otra.';
+      }
     } else if (elegida) {
       const actual = ctx.outfits().find((o) => o.id === elegida.id);
       elegida = actual && aptaParaCambiar(actual) && ctx.puede(actual.tier) ? actual : null;

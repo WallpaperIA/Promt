@@ -2427,7 +2427,7 @@ if(globalThis.WP_MODIFICADORES){
 }
 // Retirar también las copias del catálogo o modificadores que un navegador
 // pueda conservar en caché; no se cambia el sello de las escenas.
-const PRENDAS_RETIRADAS=new Set(["balconette-bustier-set","organza-bustier-set","mesh-bandeau-set","illusion-dress","tulle-panel-bodysuit","modern-kimono","holo-jacket","metallic-dress","lace-emerald","blazer-black","wrap-neckline-dress","wide-armhole-top-set","one-shoulder-bodysuit","keyhole-top-set","bandeau-dress","sweetheart-top-set","wrap-top-long-skirt","leather-look-dress","short-unitard","waist-cutout-dress","satin-bustier-skirt","velvet-bodysuit","ruched-jersey-dress","bias-satin-dress","ribbed-bodysuit","blazer-tailored-shorts","satin-short-pajamas","asymmetric-knit-dress","silk-blouse","pleated-dress","leather-jacket","techwear-set","wool-coat","tailored-suit","draped-tulle-top","voile-shirt-bodysuit","lace-band-mesh-bodystocking","side-cutout-mesh-bodysuit","hexagon-mesh-bodysuit","lace-up-mesh-bodysuit","cap-sleeve-lace-bodysuit","contrast-trim-mesh-bodysuit","floral-lace-bodystocking","high-neck-microtulle-bodysuit","diamond-net-bodysuit","cross-neck-lace-bodysuit","lace-trim-sheer-chemise","ruffled-tulle-set","fine-net-halter-bodysuit","embroidered-tulle-babydoll","black-mesh-cargo-set","voile-button-shirt","lined-lace-bodysuit","bedsheet","fishnet","lace-red","lace-black","lace-white","sarong-bikini","bikini-red","bralette-white","bikini-black","bikini-white","linen-shirt-shorts"]);
+const PRENDAS_RETIRADAS=new Set(["balconette-bustier-set","organza-bustier-set","mesh-bandeau-set","illusion-dress","tulle-panel-bodysuit","modern-kimono","holo-jacket","metallic-dress","lace-emerald","blazer-black","wrap-neckline-dress","wide-armhole-top-set","one-shoulder-bodysuit","keyhole-top-set","bandeau-dress","sweetheart-top-set","wrap-top-long-skirt","leather-look-dress","short-unitard","waist-cutout-dress","satin-bustier-skirt","velvet-bodysuit","ruched-jersey-dress","bias-satin-dress","ribbed-bodysuit","blazer-tailored-shorts","satin-short-pajamas","asymmetric-knit-dress","silk-blouse","pleated-dress","leather-jacket","techwear-set","wool-coat","tailored-suit","draped-tulle-top","voile-shirt-bodysuit","lace-band-mesh-bodystocking","side-cutout-mesh-bodysuit","hexagon-mesh-bodysuit","lace-up-mesh-bodysuit","cap-sleeve-lace-bodysuit","contrast-trim-mesh-bodysuit","floral-lace-bodystocking","high-neck-microtulle-bodysuit","diamond-net-bodysuit","cross-neck-lace-bodysuit","lace-trim-sheer-chemise","ruffled-tulle-set","fine-net-halter-bodysuit","embroidered-tulle-babydoll","black-mesh-cargo-set","voile-button-shirt","lined-lace-bodysuit","bedsheet","fishnet","lace-red","lace-black","lace-white","sarong-bikini","bikini-red","bralette-white","bikini-black","bikini-white","linen-shirt-shorts","nothing"]);
 OUTFITS.splice(0,OUTFITS.length,...OUTFITS.filter(o=>!PRENDAS_RETIRADAS.has(o.id)));
 // El catálogo de filtros contiene sólo metadata pública. Se asignan estos
 // dos campos para que no pueda cambiar acceso ni instrucciones.
@@ -2648,6 +2648,18 @@ function descripcionDePrenda(prenda){
   for(const frase of propias)t=t.replace(frase,'');
   t=t.replace(/^(?:Replace (?:only the clothing of every (?:adult )?character|her clothing|the clothing) with |Use this wardrobe description: )/i,'').trim();
   return t?t[0].toUpperCase()+t.slice(1):'';
+}
+// Las prendas para Cambiar prenda (assets/cambiar-prenda.js): las de
+// siempre y «Mi prenda» con el texto de esta cuenta ya resuelto, que sólo
+// existe con Full y una descripción guardada (obtenerPrenda()). La tarjeta
+// muestra ese texto en vez de la explicación genérica.
+function prendasParaCambiar(){
+  return OUTFITS.map(o=>{
+    const propia=o.personal?obtenerPrenda(o.id):null;
+    if(!propia)return o;
+    const texto=descripcionDePrenda(propia);
+    return {...propia,desc:texto.length>90?texto.slice(0,89).trimEnd()+'…':texto};
+  });
 }
 function limpiarReferenciasDePrenda(texto,originales=[]){
   let resultado=texto;
@@ -3973,7 +3985,7 @@ async function abrirCambiarPrenda(opciones={}){
     if(!_cambiarPrenda){
       const m=await import(new URL('assets/cambiar-prenda.js', document.baseURI).href);
       _cambiarPrenda=m.montarCambiarPrenda({
-        outfits:()=>OUTFITS, puede:_canAccessTier, descripcion:descripcionDePrenda,
+        outfits:prendasParaCambiar, puede:_canAccessTier, descripcion:descripcionDePrenda,
         tipos:TIPOS_PRENDA, telas:TELAS_PRENDA, favoritas:getOutfitFavs, sinTildes,
         icon, esc:_esc, toast:showToast, copiar:copyText,
         bloqueada:prenda=>{
