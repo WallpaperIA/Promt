@@ -196,7 +196,7 @@ function probarAjustes(full=true,prendaGuardada='second-skin-bodysuit',tierEscen
     window:{addEventListener(){}},Event,document:{createElement:crear,querySelectorAll:s=>{const a=ctx.ajustes;if(!a)return [];if(s==='.outfit-panel:not(.hair-panel) .mods-search')return a.outfitPanel.querySelectorAll('.mods-search');return [a.stylePanel,a.outfitPanel,a.hairPanel,a.formatPanel,a.detailsPanel].flatMap(e=>e.querySelectorAll(s));}},localStorage:{getItem:k=>datos.get(k)??null,setItem:(k,v)=>datos.set(k,v),removeItem:k=>datos.delete(k)},
     KEY_PRENDA_PERSONAL:'wp_custom_outfit_v1',KEY_OUTFIT_FAVS:'wp_outfit_favs_v1',KEY_STYLE:'style',KEY_OUTFIT:'outfit',KEY_HAIR:'hair',KEY_FORMAT:'format',KEY_DETAILS:'details',
     KEY_PEOPLE:'people',KEY_FIGURE:'figure',textoBase:()=> 'Photo. Outfit: opaque soft cotton camisole with thin shoulder straps and a round neckline.',
-    _canAccessTier:t=>full||t==='free',_esc:s=>s,icon:()=>'',showToast(){},
+    _canAccessTier:t=>full||t==='free',_esc:s=>s,icon:()=>'',iconoNodo:()=>elementoAjuste(),showToast(){},
     ampliarEjemplo:(url,alt)=>fotosAbiertas.push({url,alt}),
     abrirPlanes:()=>planesAbiertos++,
     sinTildes:s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),makeActivatable:(e,n)=>e.setAttribute('aria-label',n),
@@ -408,6 +408,13 @@ ajustes.botones.btnFormat.click();assert.equal(ajustes.formatGrid.querySelectorA
 ajustes.formatGrid.querySelectorAll('.format-card').at(-1).click();assert.notEqual(ajustes.datos.get('format'),'16-9');
 ajustes.botones.btnExtras.click();assert.equal(ajustes.detailsPanel.querySelectorAll('.detail-chip').length,78);
 const detalles=vm.runInContext('DETAILS',ajustes.ctx),primero=detalles.find(d=>d.excl&&detalles.some(o=>o.id!==d.id&&o.excl===d.excl));
+// En un celular las 78 opciones abiertas medían ~5.500 px: cada tipo va en
+// un grupo plegable, se abren de a uno y el cerrado dice qué tiene elegido.
+const gruposExtras=ajustes.detailsPanel.querySelectorAll('.detail-group');
+assert.equal(gruposExtras.length,new Set(detalles.map(d=>d.group)).size,'Un grupo plegable por tipo de extra');
+assert.ok(gruposExtras.every(g=>g.tagName==='details'&&g.getAttribute('name')==='extras-sintetica'&&g.children[0].tagName==='summary'),'Los grupos se pliegan y se abren de a uno');
+assert.equal(gruposExtras.reduce((n,g)=>n+g.querySelectorAll('.detail-chip').length,0),78,'Cada opción queda dentro de su grupo');
+const elegidosEn=t=>gruposExtras.find(g=>g.querySelector('.detail-group-titulo').textContent===t).querySelector('.detail-group-elegidos').textContent;
 const segundo=detalles.find(d=>d.id!==primero.id&&d.excl===primero.excl);
 const chip=id=>ajustes.detailsPanel.querySelectorAll('.detail-chip').find(n=>n.dataset.id===id);
 chip(primero.id).click();chip(segundo.id).click();
@@ -416,6 +423,8 @@ assert.deepEqual(JSON.parse(ajustes.datos.get('details')),[segundo.id]);
 ajustes.detailsPanel.querySelector('.detail-clear-btn').click();assert.equal(ajustes.datos.has('details'),false);
 chip('acc-eyewear-round').click();chip('acc-earrings-pearl-studs').click();
 assert.deepEqual(JSON.parse(ajustes.datos.get('details')),['acc-eyewear-round','acc-earrings-pearl-studs']);
+assert.equal(elegidosEn('Accesorios · Lentes'),'Lentes redondos','El grupo cerrado muestra lo elegido');
+assert.equal(elegidosEn('Fondo'),'','Con el fondo original el grupo no anuncia nada');
 chip('acc-eyewear-none').click();
 assert.deepEqual(JSON.parse(ajustes.datos.get('details')),['acc-earrings-pearl-studs','acc-eyewear-none'],'Sin lentes reemplaza sólo ese tipo');
 assert.ok(chip('acc-earrings-pearl-studs').querySelector('.styling-thumb'),'La referencia queda junto a la opción');
@@ -427,6 +436,7 @@ chip('bg-original').click();
 assert.equal(chip('bg-original').getAttribute('aria-pressed'),'true');
 assert.deepEqual(JSON.parse(ajustes.datos.get('details')),['acc-earrings-pearl-studs','acc-eyewear-none'],'Original retira sólo el fondo y conserva los accesorios');
 ajustes.detailsPanel.querySelector('.detail-clear-btn').click();
+assert.ok(gruposExtras.every(g=>g.querySelector('.detail-group-elegidos').textContent===''),'Limpiar todo también vacía los resúmenes');
 individual.ctx.modoActual='trio';vm.runInContext('refrescarDestino()',individual.ctx);apuntar(1);
 individual.detailsPanel.querySelectorAll('.detail-chip').find(c=>c.dataset.id==='acc-necklace-gold-chain').click();
 assert.deepEqual(JSON.parse(individual.datos.get('people')).trio[1].details,['acc-necklace-gold-chain'],'El collar se aplica sólo a la persona seleccionada');
