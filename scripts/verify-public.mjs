@@ -36,6 +36,7 @@ const pruebas = [
   'verify-prendas-favoritas.mjs',
   'verify-cambio-prenda.mjs',
   'verify-prendas-panel.mjs',
+  'verify-cambiar-prenda.mjs',
   'verify-fisico.mjs',
   'verify-texto-escena.mjs',
   'verify-minificado.mjs',

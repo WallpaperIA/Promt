@@ -1638,6 +1638,20 @@
   .aa-count { font-size:13px; color:var(--muted); }
   .aa-copy-all-btn { display:inline-flex; align-items:center; gap:7px; height:42px; border:none; border-radius:40px; padding:0 20px; font-size:14px; font-weight:700; cursor:pointer; }
   .aa-empty { text-align:center; color:var(--muted); font-size:13.5px; padding:24px 0; }
+  /* Cambiar prenda: la misma ventana que «Un nombre en todas». */
+  .cp-ayuda { font-size:13.5px; color:var(--text-2); line-height:1.5; margin:0 0 12px; }
+  .cp-fila { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 12px; font-size:13.5px; color:var(--text-2); }
+  .cp-fila select, .cp-herramientas select { min-height:44px; padding:8px 10px; border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--text); font:inherit; font-size:13.5px; }
+  .cp-herramientas { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
+  .cp-herramientas .mods-search { flex:1 1 180px; width:auto; margin:0; }
+  .cp-modal .outfit-list { max-height:min(38dvh,340px); }
+  .cp-etiqueta { font-size:12px; color:var(--muted); margin:14px 0 6px; text-transform:uppercase; letter-spacing:.08em; }
+  .cp-texto { white-space:pre-wrap; overflow-wrap:anywhere; margin:0; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--text); font-family:var(--mono); font-size:12.5px; line-height:1.55; }
+  .cp-aviso { font-size:12px; color:var(--muted); line-height:1.5; margin:10px 0 0; }
+  .cp-modal .aa-copy-all-btn:disabled { opacity:.45; cursor:not-allowed; }
+  .det-resumen-cambiar { display:inline-flex; align-items:center; gap:6px; margin-top:8px; padding:4px 0; border:0; background:none; color:var(--accent); font:inherit; font-size:13px; font-weight:600; cursor:pointer; text-align:left; }
+  .det-resumen-cambiar:hover span { text-decoration:underline; }
+  .det-resumen-cambiar .i { width:15px; height:15px; flex:none; }
 
   /* ══════════════════════════════════════
      PANEL DE ADMINISTRACIÓN
@@ -2072,6 +2086,7 @@
           <svg class="i" aria-hidden="true"><use href="#i-trash"/></svg> Ocultas (<span id="trash-count">0</span>)
         </button>
         <button class="hdr-btn fav-btn" id="apply-all-btn"><svg class="i" aria-hidden="true"><use href="#i-bolt"/></svg> Un nombre en todas</button>
+        <button class="hdr-btn" type="button" id="cambiar-prenda-btn"><svg class="i" aria-hidden="true"><use href="#i-dress"/></svg> Cambiar prenda</button>
         <button class="hdr-btn" type="button" data-mis-versiones><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg> Mis versiones</button>
       </div>
 
@@ -3920,6 +3935,30 @@ function fbCopy(text,cb){
   if(copiado) cb();
   else showToast('No se pudo copiar. Seleccioná el texto de la vista previa y copialo manualmente.','dt','copy');
 }
+// Cambiar prenda: un texto corto para pegar junto con una imagen que ya
+// existe (ver assets/cambiar-prenda.js). Se baja recién al abrirla y usa las
+// mismas prendas, candados y favoritas que el panel Prenda.
+let _cambiarPrenda=null;
+async function abrirCambiarPrenda(opciones={}){
+  try{
+    if(!_cambiarPrenda){
+      const m=await import(new URL('assets/cambiar-prenda.js', document.baseURI).href);
+      _cambiarPrenda=m.montarCambiarPrenda({
+        outfits:()=>OUTFITS, puede:_canAccessTier, descripcion:descripcionDePrenda,
+        tipos:TIPOS_PRENDA, telas:TELAS_PRENDA, favoritas:getOutfitFavs, sinTildes,
+        icon, esc:_esc, toast:showToast, copiar:copyText,
+        bloqueada:prenda=>{
+          if(prenda.foto) abrirPlanes();
+          else showToast('Requiere '+(prenda.tier==='premium'?'Premium':'Full')+' · Suscribite en Patreon','ct','lock');
+        },
+      });
+    }
+    _cambiarPrenda.abrir(opciones);
+  }catch(e){
+    showToast('No se pudo abrir Cambiar prenda. Revisá la conexión y volvé a intentar.','dt');
+  }
+}
+document.getElementById('cambiar-prenda-btn')?.addEventListener('click',()=>abrirCambiarPrenda());
 
 // El comparador conserva ambos textos exactos. Se limita el trabajo cuadrático
 // para que una plantilla larga no congele el celular; en ese caso marca bloques.
@@ -4094,7 +4133,7 @@ const KEY_ACCENT = 'wp_accent_v1';
       setOpen(false);
     });
     settingsPanel.addEventListener('click', e=>{
-      if(e.target.closest('#apply-all-btn, #panel-admin-btn')) setOpen(false);
+      if(e.target.closest('#apply-all-btn, #cambiar-prenda-btn, #panel-admin-btn')) setOpen(false);
     });
   }
 
@@ -5387,7 +5426,16 @@ function buildSection(cat, idx, estado){
     resumenPrincipal.append(resumenModo,resumenEstilo,resumenFormato);
     const resumenCambios=document.createElement('p');
     resumenCambios.className='det-resumen-cambios';
-    resumen.append(resumenTitulo,resumenPrincipal,resumenCambios);
+    // Para una imagen que ya existe: abre Cambiar prenda con la prenda y la
+    // persona elegidas acá. No copia el prompt de la escena.
+    const resumenCambiar=document.createElement('button');
+    resumenCambiar.type='button'; resumenCambiar.className='det-resumen-cambiar';
+    resumenCambiar.innerHTML=icon('dress')+'<span>¿Ya tenés la imagen? Cambiá sólo la prenda</span>';
+    resumenCambiar.addEventListener('click',()=>abrirCambiarPrenda({
+      prenda:opcionesDestino().outfit,
+      persona:modoActual!=='solo'&&destinoAjuste!=='all'?destinoAjuste:'todas',
+    }));
+    resumen.append(resumenTitulo,resumenPrincipal,resumenCambios,resumenCambiar);
 
     /** Texto e icono de un botón. */
     const conIcono=(b, ic, txt)=>{ b.innerHTML=icon(ic)+'<span>'+_esc(txt)+'</span>'; };
