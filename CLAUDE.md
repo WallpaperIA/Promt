@@ -586,6 +586,19 @@ y comprueba el plan al copiar (Solo, Dúo/Trío y «Un nombre en todas»); la AP
 también exige Full para guardarla. Bajar de plan conserva la descripción y
 permite quitarla. No se crean ni se publican nuevas escenas con ese texto.
 
+**Peinados, accesorios y fondos con referencias (11/12/2026).** Trabajo de
+Codex (PR #89) retomado. 29 peinados, 20 accesorios por persona (lentes,
+aretes, collares, pulseras/relojes y anillos, con «Sin …» para retirar cada
+tipo) y 22 fondos con su luz y ambiente, en Peinado y Extras. Cada tarjeta
+muestra su foto de referencia (Gemini, revisada) desde `assets/peinados/`,
+`assets/accesorios/` o `assets/fondos/`. Sin foto se ve el icono del tipo:
+faltan 19 accesorios y 2 semirrecogidos, que se agregan con el archivo y su
+ruta en `assets/estilismo.js` o `REFERENCIAS_ESTILISMO`. El motor
+(`assets/estilismo.js`) sustituye los bloques Hair, Accessories y
+Background/Lighting cuando existen; en fichas viejas agrega una instrucción
+aparte y no recorta texto. «Original» deja el texto exacto. El detalle está
+en `docs/estilismo.md`; lo prueba `verify-estilismo.mjs`.
+
 **Prendas desde el panel (10/12/2026).** Pedido del dueño: crear prendas
 desde ⚙ Panel → pestaña **Prendas**, sin editar código. Se guardan en la
 tabla `outfits` de Supabase (migración `20261210180000_prendas_panel.sql`:
@@ -752,6 +765,7 @@ se ve ahí. Para eso está `node scripts/verify-csp-navegador.mjs`, que abre
 | `verify-publicacion.mjs` | publicar en un paso: el servidor publica sin prueba manual lo que pasa las verificaciones, y el botón guarda como borrador lo que no |
 | `verify-integridad.mjs` | el panel guarda en una sola llamada y el tope de versiones de la base vuelve como 409 |
 | `verify-integridad-db.mjs` | sólo en CI, con un Postgres desechable: arma la base desde `schema.sql`, prueba el rollback, los permisos y 20 conexiones contra el tope, y la tabla de prendas del panel |
+| `verify-estilismo.mjs` | peinados, accesorios por tipo y persona, fondos con luz y clima, Original exacto y referencias disponibles |
 | `verify-cambiar-prenda.mjs` | Cambiar prenda: texto limpio para cada prenda ofrecida, una persona o todas, qué queda fuera, candado por plan y que la página lo abra |
 | `verify-prendas-panel.mjs` | prendas del panel: reglas, ids ocupados al día, endpoint sólo admin, candado por plan en el prompt copiado, JSON de Gemini, respaldo y vuelco al repo |
 | `verify-ejemplos.mjs` | subida con IDs acentuados, rutas vinculadas, miniaturas, optimizar originales, listado de la revisión automática y limpieza de fallos |

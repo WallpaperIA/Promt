@@ -102,7 +102,8 @@ for(const o of referencias)assert.ok(o.reference===null||(o.referenceSource==='G
 assert.equal(new Set(accesorios.map(a=>a.id)).size,accesorios.length);
 for(const a of accesorios)assert.equal(a.excl,'acc-'+a.accessorySlot);
 const html=leer('index.html');
-assert.ok(html.includes('Referencia pendiente')&&html.includes("foto.loading='lazy'"));
+assert.ok(!html.includes('Referencia pendiente')&&html.includes("foto.loading='lazy'"));
+assert.ok(html.includes("caja.innerHTML=icon(tipo==='hair'?'comb':'sparkle')"),'Sin foto se ve el icono del tipo');
 assert.ok(html.includes('card.append(referenciaEstilismo(h,\'hair\'),texto)'));
 assert.ok(html.includes("chip.append(referenciaEstilismo(d,d.accessorySlot?'accessory':'background'),texto)"));
 assert.ok(html.indexOf('assets/estilismo.js')<html.indexOf('assets/texto-escena.js'));

@@ -419,7 +419,7 @@ assert.deepEqual(JSON.parse(ajustes.datos.get('details')),['acc-eyewear-round','
 chip('acc-eyewear-none').click();
 assert.deepEqual(JSON.parse(ajustes.datos.get('details')),['acc-earrings-pearl-studs','acc-eyewear-none'],'Sin lentes reemplaza sólo ese tipo');
 assert.ok(chip('acc-earrings-pearl-studs').querySelector('.styling-thumb'),'La referencia queda junto a la opción');
-assert.ok(chip('acc-earrings-pearl-studs').querySelector('.styling-pending'),'Una referencia faltante se identifica como pendiente');
+assert.ok(!chip('acc-earrings-pearl-studs').querySelector('.styling-pending'),'Sin foto se ve el icono, sin «Referencia pendiente»');
 chip('bg-snow').click();
 assert.equal(chip('bg-original').getAttribute('aria-pressed'),'false');
 assert.ok(chip('bg-snow').querySelector('.styling-thumb'),'Los fondos usan referencia al lado en el menú actual');

@@ -1487,7 +1487,6 @@
   .styling-thumb img { display:block; width:100%; height:100%; object-fit:contain; background:#fff; }
   .styling-copy { display:block; min-width:0; }
   .styling-copy > span { display:block; padding-right:0; overflow-wrap:anywhere; }
-  .styling-pending { margin-top:4px; font-size:11px; font-weight:400; color:var(--muted); }
   .style-card.locked, .outfit-card.locked { opacity:.5; }
   .style-card.locked .lock-mark, .outfit-card.locked .lock-mark { position:absolute; top:9px; right:9px; width:12px; height:12px; color:var(--muted); }
 
@@ -2823,6 +2822,9 @@ function armarTextoEscena(texto,modo,nombres,opciones,personas={}){
 }
 const TIPOS_PRENDA=[['body','Bodies'],['camisola','Camisolas y babydolls'],['conjunto','Conjuntos'],['vestido','Vestidos y túnicas'],['camisa','Camisas y blusas'],['top','Tops y camisetas'],['shorts','Shorts'],['pantalon','Pantalones'],['falda','Faldas'],['abrigo','Cárdigans, chalecos y ponchos'],['bano','Baño'],['disfraz','Disfraces'],['otros','Otras prendas']];
 const TELAS_PRENDA=[['algodon','Algodón'],['lino','Lino'],['denim','Denim'],['punto','Punto y crochet'],['jersey','Jersey'],['modal-viscosa','Micromodal y viscosa'],['crepe','Crepé'],['seda-saten','Seda y satén'],['gasa-voile','Gasa y voile'],['organza','Organza'],['tul','Tul y microtul'],['red-malla','Red y malla'],['encaje','Encaje'],['elastico','Tejido elástico'],['otros','Otros tejidos']];
+// Sin foto revisada se ve el icono del tipo, como una prenda sin foto (pedido
+// del dueño, 11/12/2026): el aviso de foto pendiente parecía sin terminar.
+// Al agregar la foto y su ruta, la tarjeta la muestra sola.
 function referenciaEstilismo(opcion,tipo){
   const caja=document.createElement('span');caja.className='styling-thumb';
   const ruta=opcion.reference;
@@ -6210,7 +6212,6 @@ function buildSection(cat, idx, estado){
         card.setAttribute('aria-pressed', String(h.id===opcionesDestino().hair));
         const texto=document.createElement('span');texto.className='styling-copy';
         texto.innerHTML='<span class="outfit-card-name">'+_esc(h.name)+'</span><span class="outfit-card-desc">'+_esc(h.desc)+'</span>';
-        if(h.instruction&&!h.reference){const estado=document.createElement('span');estado.className='styling-pending';estado.textContent='Referencia pendiente';texto.append(estado);}
         card.append(referenciaEstilismo(h,'hair'),texto);
         card.addEventListener('click',()=>{
           hairGrid.querySelectorAll('.outfit-card').forEach(c=>{ c.classList.remove('selected'); c.setAttribute('aria-pressed','false'); });
@@ -6295,7 +6296,6 @@ function buildSection(cat, idx, estado){
           if(d.accessorySlot||d.group==='Fondo'){
             const texto=document.createElement('span');texto.className='styling-copy';
             texto.innerHTML='<span class="outfit-card-name">'+_esc(d.name)+'</span><span class="outfit-card-desc">'+_esc(d.desc)+'</span>';
-            if(!d.remove&&!d.reference){const estado=document.createElement('span');estado.className='styling-pending';estado.textContent='Referencia pendiente';texto.append(estado);}
             chip.append(referenciaEstilismo(d,d.accessorySlot?'accessory':'background'),texto);
           }else chip.textContent=d.name;
           makeActivatable(chip, d.name);

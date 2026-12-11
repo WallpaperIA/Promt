@@ -9,7 +9,8 @@ se pueden elegir por separado en Solo, Dúo y Trío.
 
 Las tarjetas muestran la referencia junto al nombre cuando `reference`
 contiene una ruta revisada de `assets/peinados/<id>.webp` o
-`assets/accesorios/<id>.webp` o `assets/fondos/<id>.webp`. Un valor `null` muestra «Referencia pendiente».
+`assets/accesorios/<id>.webp` o `assets/fondos/<id>.webp`. Un valor `null` muestra el icono del tipo
+(peine o destello), como una prenda sin foto: desde el 11/12/2026 no se escribe «Referencia pendiente».
 Las nuevas rutas de peinados y accesorios están en `assets/estilismo.js`,
 separadas de las instrucciones del catálogo. `aplicarReferencias()` asigna
 sólo los tres campos de imagen a las listas públicas en memoria, incluidas
