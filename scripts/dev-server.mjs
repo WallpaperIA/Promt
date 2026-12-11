@@ -233,7 +233,6 @@ const server = http.createServer(async (req, res) => {
       if (accion === 'publicar') {
         const v = validarCategoria(c);
         if (!v.ok) return json(400, { error: 'no_pasa_verificaciones', ...v });
-        if (!c.tested_at) return json(400, { error: 'sin_prueba_manual' });
         c.status = 'publicada'; c.ready = true;
         return json(200, { ok: true, status: 'publicada' });
       }

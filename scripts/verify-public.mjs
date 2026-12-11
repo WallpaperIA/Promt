@@ -18,6 +18,7 @@ const pruebas = [
   'verify-revision-fotos.mjs',
   'verify-versiones.mjs',
   'verify-integridad.mjs',
+  'verify-publicacion.mjs',
   'verify-api-lectura.mjs',
   'verify-ajustes.mjs',
   'verify-creacion.mjs',
