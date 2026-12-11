@@ -7198,9 +7198,12 @@ updateStats();
 // Sólo aparece si el servidor dice que sos admin: el botón se agrega recién
 // cuando /api/catalog responde esAdmin. El permiso no se decide acá.
 //
-// Flujo: borrador → prueba → publicada.
-// Para publicar hacen falta las dos cosas: que pasen las verificaciones
-// automáticas Y que hayas confirmado que probaste la imagen.
+// Flujo: borrador → publicada, en un paso (pedido del dueño, 11/12/2026).
+// «Publicar» guarda, revisa y publica: si las verificaciones automáticas
+// encuentran algo, queda guardada como borrador y se muestra qué corregir.
+// El servidor vuelve a verificar antes de publicar. Antes había una fase
+// «en prueba» con una confirmación manual que obligaba a abrir la escena
+// tres veces; las que quedaron en ese estado se listan como borradores.
 // ══════════════════════════════════════════════════════════════
 (function(){
   let esAdmin = false;
@@ -7303,15 +7306,19 @@ updateStats();
     }
   }
 
+  // Dos pestañas: lo publicado y todo lo demás (también lo que quedó «en
+  // prueba» del flujo anterior).
+  const enPestana = (c, est) => est === 'publicada' ? c.status === 'publicada' : c.status !== 'publicada';
   function pintarLista(){
-    const cuenta = est => categorias.filter(c=>c.status===est).length;
-    const filtradas = categorias.filter(c=>c.status===pestana);
+    if(pestana !== 'publicada') pestana = 'borrador';
+    const cuenta = est => categorias.filter(c=>enPestana(c, est)).length;
+    const filtradas = categorias.filter(c=>enPestana(c, pestana));
 
     cuerpo.innerHTML =
       '<div class="admin-tabs">'
-      + ['borrador','prueba','publicada'].map(est=>
+      + ['borrador','publicada'].map(est=>
           '<button class="admin-tab'+(est===pestana?' activa':'')+'" data-est="'+est+'">'
-          + ({borrador:'Borradores',prueba:'En prueba',publicada:'Publicadas'})[est]
+          + ({borrador:'Borradores',publicada:'Publicadas'})[est]
           + '<span class="cuenta">'+cuenta(est)+'</span></button>').join('')
       + '<button class="admin-btn" id="admin-respaldo" style="margin-left:auto" '
       +   'title="Bajar las categorías que sólo existen en Supabase">'
@@ -7322,8 +7329,7 @@ updateStats();
       + (filtradas.length
           ? '<div class="admin-lista">' + filtradas.map(filaHTML).join('') + '</div>'
           : '<div class="admin-vacio">'+({
-              borrador:'Sin borradores. Creá uno con “Nueva categoría”.',
-              prueba:'Nada en prueba. Un borrador pasa acá cuando confirmás que lo probaste.',
+              borrador:'Sin borradores. Creá una escena con “Nueva categoría” y tocá Publicar.',
               publicada:'Nada publicado todavía.'
             })[pestana]+'</div>');
 
@@ -7708,14 +7714,16 @@ updateStats();
   }
 
   function filaHTML(c){
+    // La prueba manual ya no hace falta: sólo se muestra si alguien la anotó.
     const probada = c.tested_at
-      ? 'Probada el ' + new Date(c.tested_at).toLocaleDateString('es-AR')
-      : 'Sin probar';
+      ? ' · Probada el ' + new Date(c.tested_at).toLocaleDateString('es-AR')
+      : '';
+    const estado = c.status === 'publicada' ? 'publicada' : 'borrador';
     return '<div class="admin-item">'
-      + '<span class="estado '+c.status+'">'+c.status+'</span>'
+      + '<span class="estado '+estado+'">'+estado+'</span>'
       + '<div class="admin-item-info">'
       +   '<div class="admin-item-nombre">'+_esc(cleanName(c.name || c.id))+'</div>'
-      +   '<div class="admin-item-sub">'+_esc(c.tier)+' · '+_esc(probada)+'</div>'
+      +   '<div class="admin-item-sub">'+_esc(c.tier)+_esc(probada)+'</div>'
       + '</div>'
       + '<div class="admin-acciones">'
       +   '<button class="admin-btn" data-accion="editar" data-id="'+_esc(c.id)+'">Editar</button>'
@@ -7738,20 +7746,16 @@ updateStats();
       if(que === 'publicar'){
         await api('/api/admin/categories?accion=publicar', {method:'POST', body:JSON.stringify({id})});
         showToast('Categoría publicada', 'ct');
+        refrescarSitio();
       }
       if(que === 'despublicar'){
         if(!confirm('¿Despublicar? Los suscriptores dejan de verla.')) return;
         await api('/api/admin/categories?accion=despublicar', {method:'POST', body:JSON.stringify({id})});
         showToast('Vuelta a borrador', 'ct');
+        refrescarSitio();
       }
       await cargarLista();
     }catch(e){
-      if(e.data && e.data.error === 'sin_prueba_manual'){
-        showToast('Falta confirmar que la probaste', 'dt');
-        const d = await api('/api/admin/categories?id='+encodeURIComponent(id));
-        abrirFormulario(d.categoria);
-        return;
-      }
       if(e.data && e.data.errores){
         showToast('No pasa las verificaciones', 'dt');
         const d = await api('/api/admin/categories?id='+encodeURIComponent(id));
@@ -7798,9 +7802,13 @@ updateStats();
             'Mencioná a la persona con '+n+'. Para pelo y rasgos: <code>__N_HAIR__</code>, <code>__N_FEATURES__</code>.');
         }).join('')
       + '<div class="admin-pie">'
-      +   '<button class="admin-btn principal" id="admin-guardar">Guardar</button>'
+      // Publicada: guardar la deja publicada. Si no: Publicar es el paso
+      // único y Guardar borrador sirve para dejarla a medias.
+      +   (c.status === 'publicada'
+            ? '<button class="admin-btn principal" id="admin-guardar">Guardar cambios</button>'
+            : '<button class="admin-btn principal" id="admin-publicar">Publicar</button>'
+              + '<button class="admin-btn" id="admin-guardar">Guardar borrador</button>')
       +   '<button class="admin-btn" id="admin-verificar">Verificar</button>'
-      +   (nueva ? '' : '<button class="admin-btn" id="admin-probar">Ya la probé y funciona</button>')
       +   (nueva ? '' : '<button class="admin-btn peligro" id="admin-borrar" style="margin-left:auto">Borrar</button>')
       + '</div>';
 
@@ -7808,8 +7816,8 @@ updateStats();
     cuerpo.querySelector('#admin-pegar').addEventListener('click', abrirImportador);
     cuerpo.querySelector('#admin-guardar').addEventListener('click', guardar);
     cuerpo.querySelector('#admin-verificar').addEventListener('click', ()=>verificar(true));
-    const bp = cuerpo.querySelector('#admin-probar');
-    if(bp) bp.addEventListener('click', marcarProbada);
+    const bp = cuerpo.querySelector('#admin-publicar');
+    if(bp) bp.addEventListener('click', publicar);
     const bb = cuerpo.querySelector('#admin-borrar');
     if(bb) bb.addEventListener('click', borrar);
 
@@ -8009,12 +8017,15 @@ updateStats();
       return;
     }
     const boton=cuerpo.querySelector('#admin-guardar');
+    const texto=boton.textContent;
     boton.disabled=true;
     boton.textContent='Guardando…';
     try{
       if(editando){
-        const d = await api('/api/admin/categories', {method:'PUT', body:JSON.stringify(datos)});
-        showToast(d.pruebaInvalidada ? 'Guardado · hay que volver a probarla' : 'Guardado', 'ct');
+        await api('/api/admin/categories', {method:'PUT', body:JSON.stringify(datos)});
+        showToast('Guardado', 'ct');
+        // Una publicada que se edita sigue publicada: lo nuevo se ve enseguida.
+        if(editando.status === 'publicada') refrescarSitio();
         const r = await api('/api/admin/categories?id='+encodeURIComponent(datos.id));
         abrirFormulario(r.categoria);
       } else {
@@ -8025,22 +8036,63 @@ updateStats();
     }catch(e){
       showToast('No se pudo guardar: '+e.message, 'dt');
     }finally{
-      if(boton.isConnected){ boton.disabled=false; boton.textContent='Guardar'; }
+      if(boton.isConnected){ boton.disabled=false; boton.textContent=texto; }
     }
   }
 
-  async function marcarProbada(){
+  /**
+   * El paso único: guarda, revisa y publica. Si la revisión encuentra algo
+   * queda guardada como borrador y se muestra qué corregir (lo pegado no se
+   * pierde). El servidor vuelve a revisar con los textos guardados antes de
+   * publicar; si rechaza, pasa lo mismo.
+   */
+  async function publicar(){
+    const datos = leerFormulario();
+    if(!datos.tier){
+      showToast('Elegí el tier antes de publicar', 'dt');
+      cuerpo.querySelector('#f-tier')?.focus();
+      return;
+    }
     const v = verificar(false);
-    if(!v.ok){ showToast('Primero corregí los errores', 'dt'); return; }
-    const nota = prompt('¿Con qué la probaste? (opcional)\nEj: Gemini, nombre Ana, piel OK');
-    if(nota === null) return;
+    const boton = cuerpo.querySelector('#admin-publicar');
+    boton.disabled = true;
+    boton.textContent = 'Publicando…';
+    let guardada = false;
+    const reabrir = async (validacion)=>{
+      const r = await api('/api/admin/categories?id='+encodeURIComponent(datos.id));
+      abrirFormulario(r.categoria, validacion);
+    };
     try{
-      await api('/api/admin/categories?accion=probar', {method:'POST', body:JSON.stringify({id:editando.id, nota})});
-      showToast('Marcada como probada · ya se puede publicar', 'ct');
+      await api('/api/admin/categories', {method: editando ? 'PUT' : 'POST', body:JSON.stringify(datos)});
+      guardada = true;
+      if(!v.ok){
+        showToast('Guardada como borrador: corregí lo marcado y volvé a tocar Publicar', 'dt');
+        await reabrir(v);
+        return;
+      }
+      await api('/api/admin/categories?accion=publicar', {method:'POST', body:JSON.stringify({id:datos.id})});
+      showToast('Publicada · ya está en el sitio', 'ct');
+      refrescarSitio();
+      pestana = 'publicada';
       await cargarLista();
     }catch(e){
-      showToast('No se pudo: '+e.message, 'dt');
+      // Si no se llegó a guardar (por ejemplo, un id repetido), se queda en
+      // el formulario: abrir la del id escrito podría mostrar otra escena.
+      if(guardada && e.data && e.data.errores){
+        showToast('Guardada como borrador: corregí lo marcado y volvé a tocar Publicar', 'dt');
+        try{ await reabrir(e.data); }catch(_){ /* se queda como está */ }
+        return;
+      }
+      if(e.data && e.data.errores) mostrarCheck({ok:false, errores:e.data.errores, avisos:e.data.avisos||[]});
+      showToast((guardada ? 'Guardada como borrador, pero no se pudo publicar: ' : 'No se pudo guardar: ')+e.message, 'dt');
+    }finally{
+      if(boton.isConnected){ boton.disabled=false; boton.textContent='Publicar'; }
     }
+  }
+
+  /** Lo publicado o despublicado se ve en este navegador sin recargar. */
+  function refrescarSitio(){
+    if(typeof actualizarCatalogo === 'function') actualizarCatalogo({forzar:true});
   }
 
   async function borrar(){

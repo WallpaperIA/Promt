@@ -13,8 +13,8 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SER
  *   GET    ?id=xxx              una, con sus prompts
  *   POST   {categoria}          crea un borrador
  *   PUT    {id, ...}            edita
- *   POST   ?accion=probar       registra la prueba manual
- *   POST   ?accion=publicar     publica, si pasó todo
+ *   POST   ?accion=probar       registra una prueba manual (opcional desde el 11/12/2026)
+ *   POST   ?accion=publicar     publica, si pasa las verificaciones
  *   POST   ?accion=despublicar  vuelve a borrador
  *   DELETE ?id=xxx              borra (sólo si no está publicada)
  *   DELETE ?id=xxx&definitivo=1 borra para siempre, esté publicada o no,
@@ -116,15 +116,14 @@ export default async function handler(req, res) {
       }
 
       if (accion === 'publicar') {
-        // Dos condiciones: que pase las verificaciones AHORA (no cuando se
-        // probó: pudo editarse después) y que exista la prueba manual.
+        // Tiene que pasar las verificaciones AHORA, con los textos guardados
+        // (no los del navegador). Desde el 11/12/2026 no hace falta además
+        // la prueba manual: el dueño pidió publicar en un solo paso, y la
+        // fase «en prueba» obligaba a abrir la escena tres veces.
         const prompts = await traerPrompts(id);
         const v = validarCategoria({ ...cat, prompts });
         if (!v.ok) {
           return res.status(400).json({ error: 'no_pasa_verificaciones', errores: v.errores, avisos: v.avisos });
-        }
-        if (!cat.tested_at) {
-          return res.status(400).json({ error: 'sin_prueba_manual' });
         }
         const { error: upErr } = await supabase
           .from('categories')

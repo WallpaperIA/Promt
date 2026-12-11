@@ -142,14 +142,24 @@ donde esperaba acceso, pregunta a `verify` una vez y reintenta.
 ## Flujo de publicación de categorías
 
 ```
-borrador ──verificaciones OK + "ya la probé"──> prueba ──publicar──> publicada
+borrador ──Publicar (guarda + verificaciones OK)──> publicada
 ```
 
 Se maneja desde el **panel de administración** dentro de la app (botón Panel
 dentro de ⚙ Ajustes, sólo visible con `is_admin`). Sin publicar, una categoría devuelve 404 para
 todos salvo el admin.
 
-Editar **invalida la prueba anterior**: lo aprobado ya no es lo que hay.
+**Un solo paso (pedido del dueño, 11/12/2026).** En el formulario, **Publicar**
+guarda, revisa y publica. Si las verificaciones automáticas encuentran algo,
+queda guardada como borrador, abierta y con lo que hay que corregir: lo
+pegado no se pierde. **Guardar borrador** la deja a medias. El servidor vuelve
+a verificar con los textos guardados antes de publicar (`?accion=publicar`) y
+ya no exige la prueba manual. Antes había una fase «en prueba» con un botón
+«Ya la probé y funciona» que obligaba a abrir la escena tres veces. Las que
+quedaron en ese estado se listan en **Borradores**; `?accion=probar` y
+`tested_at` siguen existiendo, pero el panel no los pide. Editar una
+publicada la deja publicada. `verify-publicacion.mjs` prueba el servidor y el
+botón.
 
 Guardar desde el panel pasa por `guardar_categoria_atomica`, una función de
 Postgres (`supabase/migrations/`): la metadata y las variantes se guardan
@@ -739,6 +749,7 @@ se ve ahí. Para eso está `node scripts/verify-csp-navegador.mjs`, que abre
 | `verify-prompts.mjs` | salud del catálogo: no aparecen defectos nuevos |
 | `verify-validar.mjs` | las validaciones del panel |
 | `verify-versiones.mjs` | copias privadas: dueño, tier, revisiones y variantes |
+| `verify-publicacion.mjs` | publicar en un paso: el servidor publica sin prueba manual lo que pasa las verificaciones, y el botón guarda como borrador lo que no |
 | `verify-integridad.mjs` | el panel guarda en una sola llamada y el tope de versiones de la base vuelve como 409 |
 | `verify-integridad-db.mjs` | sólo en CI, con un Postgres desechable: arma la base desde `schema.sql`, prueba el rollback, los permisos y 20 conexiones contra el tope, y la tabla de prendas del panel |
 | `verify-cambiar-prenda.mjs` | Cambiar prenda: texto limpio para cada prenda ofrecida, una persona o todas, qué queda fuera, candado por plan y que la página lo abra |

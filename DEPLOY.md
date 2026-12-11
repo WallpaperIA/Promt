@@ -217,16 +217,18 @@ confirma: el permiso nunca lo decide el navegador.
 ### Flujo
 
 ```
-borrador  ──verificaciones OK + "ya la probé"──>  prueba  ──publicar──>  publicada
+borrador  ──Publicar (guarda + verificaciones OK)──>  publicada
 ```
 
 - **borrador** — se guarda aunque tenga errores, para poder dejarlo a medias
-- **prueba** — pasó las verificaciones automáticas y confirmaste que la probaste
+  (**Guardar borrador**)
 - **publicada** — visible para los suscriptores
 
-Editar una categoría **invalida la prueba anterior**: lo aprobado ya no es lo
-que hay, así que vuelve a borrador. Y una publicada no se borra sin
-despublicarla primero.
+Desde el 11/12/2026 es un solo paso: **Publicar** guarda, revisa y publica.
+Si las verificaciones encuentran algo, queda como borrador, abierta y con lo
+que hay que corregir. Ya no hay fase «en prueba» ni botón «Ya la probé»; las
+que quedaron en prueba aparecen en Borradores. Editar una publicada la deja
+publicada, y una publicada no se borra sin despublicarla primero.
 
 ### Eliminar para siempre
 
@@ -271,9 +273,8 @@ servidor decide, el navegador las muestra mientras escribís.
 - **que el texto renderice de verdad** con nombres que incluyen acentos,
   apóstrofes y un `$1` que rompería un replace mal escrito
 
-Que el prompt genere una buena imagen no lo puede saber un programa. Por eso
-hace falta el botón **"Ya la probé y funciona"**, que registra cuándo y con qué
-la probaste.
+Que el prompt genere una buena imagen no lo puede saber un programa: conviene
+probarla en la IA antes de tocar Publicar, pero el panel ya no lo exige.
 
 ### Cómo llega a los suscriptores
 
