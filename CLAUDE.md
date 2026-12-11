@@ -612,6 +612,24 @@ nueva: Vercel Hobby, 11 de 12).
   cambio tarda hasta 30 s en verse con cuenta y ~5 min sin cuenta (CDN).
   No llevan foto: muestran el icono de prenda.
 
+**Cambiar prenda (11/12/2026).** Pedido del dueño: para una imagen que ya
+existe, un texto corto que cambia sólo la ropa, sin volver a pegar el prompt
+de la escena. Se abre desde ⚙ Ajustes → **Cambiar prenda** y desde el
+recuadro «Listo para copiar» de cada escena («¿Ya tenés la imagen? Cambiá
+sólo la prenda», con la prenda y la persona elegidas ahí).
+`assets/cambiar-prenda.js` se baja recién al abrirla y usa `OUTFITS` (archivo
+y panel), `descripcionDePrenda()` y el mismo candado por plan. El texto es
+`Replace only the clothing of every adult character in this image with
+<prenda>. Preserve all adult identities, …`; para una sola persona, «the
+second adult character from the left … Keep the clothing of everyone else
+unchanged.».
+- No ofrece «Sin ropa», «Mi prenda» (texto libre) ni prendas cuya nota diga
+  sheer, see-through, transparent, translucent, mesh o tulle: el texto se
+  aplica sobre una foto que ya existe y puede ser de una persona real. La
+  ventana avisa que es para imágenes propias o hechas con Wallpaperia. Esas
+  prendas siguen disponibles dentro de las escenas.
+- No guarda ni mide nada. Lo prueba `verify-cambiar-prenda.mjs`.
+
 Las prendas activas describen su corte, tejido y caída sin imponer cobertura
 de partes del cuerpo ni agregar forros, copas, prendas interiores o paneles
 opacos. Los medios artísticos conservan la prenda seleccionada. No se cambian
@@ -723,6 +741,7 @@ se ve ahí. Para eso está `node scripts/verify-csp-navegador.mjs`, que abre
 | `verify-versiones.mjs` | copias privadas: dueño, tier, revisiones y variantes |
 | `verify-integridad.mjs` | el panel guarda en una sola llamada y el tope de versiones de la base vuelve como 409 |
 | `verify-integridad-db.mjs` | sólo en CI, con un Postgres desechable: arma la base desde `schema.sql`, prueba el rollback, los permisos y 20 conexiones contra el tope, y la tabla de prendas del panel |
+| `verify-cambiar-prenda.mjs` | Cambiar prenda: texto limpio para cada prenda ofrecida, una persona o todas, qué queda fuera, candado por plan y que la página lo abra |
 | `verify-prendas-panel.mjs` | prendas del panel: reglas, ids ocupados al día, endpoint sólo admin, candado por plan en el prompt copiado, JSON de Gemini, respaldo y vuelco al repo |
 | `verify-ejemplos.mjs` | subida con IDs acentuados, rutas vinculadas, miniaturas, optimizar originales, listado de la revisión automática y limpieza de fallos |
 | `verify-revision-fotos.mjs` | la revisión automática de fotos de la página: qué baja y sube, una vez por día, ni en celular ni en dos pestañas |
